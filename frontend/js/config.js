@@ -1,6 +1,6 @@
-// Isi konfigurasi Supabase jika ingin mengaktifkan login/register sungguhan.
-// Jangan pernah taruh SUPABASE_SERVICE_ROLE_KEY atau OPENAI_API_KEY di file frontend.
+// Public browser configuration for PLAYROOM Supabase Auth.
+// Never put a service_role or secret API key in frontend code.
 window.PLAYROOM_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://xyizqwkikuccmzodywhk.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_IW82o9ZQbeLVUP9cjzwobg_c2Bsibca"
 };
