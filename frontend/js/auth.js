@@ -122,7 +122,9 @@ import {
       message.textContent = messages[error.code] || error.message || "Tidak dapat memproses akun.";
     } finally {
       submit.disabled = false;
-      setMode(mode);
+      submit.innerHTML = mode === "register"
+        ? 'Buat akun <span>↗</span>'
+        : 'Masuk ke PLAYROOM <span>↗</span>';
     }
   });
 
