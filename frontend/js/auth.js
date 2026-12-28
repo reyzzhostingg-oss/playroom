@@ -60,7 +60,10 @@
       if (mode === "register") {
         result = await client.auth.signUp({
           email, password,
-          options: { data: { username: nameInput.value.trim() } }
+          options: {
+            data: { username: nameInput.value.trim() },
+            emailRedirectTo: "https://playroom-eta.vercel.app/"
+          }
         });
       } else {
         result = await client.auth.signInWithPassword({ email, password });
