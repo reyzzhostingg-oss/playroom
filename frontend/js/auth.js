@@ -6,7 +6,9 @@ import {
   updateProfile,
   sendEmailVerification,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 (() => {
@@ -21,6 +23,9 @@ import {
   const submit = document.getElementById("authSubmit");
   const message = document.getElementById("authMessage");
   const googleButton = document.getElementById("googleAuthButton");
+  const dashboard = document.getElementById("playerDashboard");
+  const mainContent = document.querySelector("main");
+  const playerName = document.getElementById("playerName");
   if (!modal || !form) return;
 
   const firebaseConfig = {
@@ -56,6 +61,33 @@ import {
     message.textContent = "Login dan pendaftaran menggunakan Firebase Authentication.";
   }
 
+  function showDashboard(user) {
+    if (!dashboard || !mainContent) return;
+    mainContent.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    if (playerName) playerName.textContent = user.displayName || user.email || "Player";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showLanding() {
+    if (!dashboard || !mainContent) return;
+    dashboard.classList.add("hidden");
+    mainContent.classList.remove("hidden");
+  }
+
+  onAuthStateChanged(auth, user => {
+    if (user && (user.emailVerified || user.providerData.some(p => p.providerId === "google.com"))) showDashboard(user);
+    else showLanding();
+  });
+
+  document.getElementById("playerLogout")?.addEventListener("click", async () => {
+    try { await signOut(auth); showLanding(); open("login"); }
+    catch (error) { message.textContent = error.message || "Gagal keluar akun."; }
+  });
+  document.getElementById("backToGames")?.addEventListener("click", () => {
+    showLanding(); document.getElementById("games")?.scrollIntoView({ behavior: "smooth" });
+  });
+
   function open(next) {
     setMode(next || "login");
     modal.classList.add("open");
@@ -86,6 +118,7 @@ import {
       const credential = await signInWithPopup(auth, provider);
       message.textContent = `Berhasil masuk sebagai ${credential.user.displayName || credential.user.email}.`;
       close();
+      showDashboard(credential.user);
     } catch (error) {
       const googleMessages = {
         "auth/popup-closed-by-user": "Jendela Google ditutup sebelum login selesai.",
@@ -129,6 +162,7 @@ import {
         }
         message.textContent = "Berhasil masuk ke PLAYROOM!";
         close();
+        showDashboard(credential.user);
       }
     } catch (error) {
       const messages = {
