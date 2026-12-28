@@ -1,3 +1,12 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendEmailVerification
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
 (() => {
   const modal = document.getElementById("authModal");
   const title = document.getElementById("authTitle");
@@ -9,24 +18,39 @@
   const passwordInput = document.getElementById("authPassword");
   const submit = document.getElementById("authSubmit");
   const message = document.getElementById("authMessage");
-  let mode = "login";
-  let client = null;
+  if (!modal || !form) return;
 
-  const config = window.PLAYROOM_CONFIG || {};
-  if (config.SUPABASE_URL && config.SUPABASE_ANON_KEY && window.supabase) {
-    client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY);
-  }
+  const firebaseConfig = {
+    apiKey: "AIzaSyCmvC4AuhylS7aZPkUwY0iIPa2oX0y1OC8",
+    authDomain: "playroom-55682.firebaseapp.com",
+    projectId: "playroom-55682",
+    storageBucket: "playroom-55682.firebasestorage.app",
+    messagingSenderId: "139937948369",
+    appId: "1:139937948369:web:3ecd45cb443f6d5527dbf0",
+    measurementId: "G-HR95YQZ1YL"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  let mode = "login";
 
   function setMode(next) {
     mode = next;
     const registering = mode === "register";
     title.textContent = registering ? "Create your account." : "Welcome back.";
-    subtitle.textContent = registering ? "Buat akun dan mulai kumpulkan momen seru." : "Masuk dan lanjutkan keseruanmu.";
+    subtitle.textContent = registering
+      ? "Buat akun dan mulai kumpulkan momen seru."
+      : "Masuk dan lanjutkan keseruanmu.";
     nameField.classList.toggle("hidden", !registering);
     nameInput.required = registering;
-    submit.innerHTML = registering ? 'Buat akun <span>↗</span>' : 'Masuk ke PLAYROOM <span>↗</span>';
-    document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
-    message.textContent = client ? "Akun akan disimpan dengan aman melalui Supabase Auth." : "Demo tampilan. Hubungkan Supabase untuk mengaktifkan akun sungguhan.";
+    passwordInput.autocomplete = registering ? "new-password" : "current-password";
+    submit.innerHTML = registering
+      ? 'Buat akun <span>↗</span>'
+      : 'Masuk ke PLAYROOM <span>↗</span>';
+    document.querySelectorAll("[data-auth-tab]").forEach(button => {
+      button.classList.toggle("active", button.dataset.authTab === mode);
+    });
+    message.textContent = "Login dan pendaftaran menggunakan Firebase Authentication.";
   }
 
   function open(next) {
@@ -35,49 +59,72 @@
     modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
   }
+
   function close() {
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
   }
-  document.querySelectorAll("[data-open-auth]").forEach(b => b.addEventListener("click", () => open(b.dataset.openAuth)));
-  document.querySelectorAll("[data-close-auth]").forEach(b => b.addEventListener("click", close));
-  document.querySelectorAll("[data-auth-tab]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.authTab)));
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
-    if (!client) {
-      message.textContent = "Login belum aktif. Isi konfigurasi Supabase di frontend/js/config.js terlebih dahulu.";
-      return;
-    }
+  document.querySelectorAll("[data-open-auth]").forEach(button =>
+    button.addEventListener("click", () => open(button.dataset.openAuth))
+  );
+  document.querySelectorAll("[data-close-auth]").forEach(button =>
+    button.addEventListener("click", close)
+  );
+  document.querySelectorAll("[data-auth-tab]").forEach(button =>
+    button.addEventListener("click", () => setMode(button.dataset.authTab))
+  );
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
     submit.disabled = true;
     submit.textContent = "Memproses...";
+    message.textContent = "Menghubungkan ke Firebase...";
+
     try {
       const email = emailInput.value.trim();
       const password = passwordInput.value;
-      let result;
+
       if (mode === "register") {
-        result = await client.auth.signUp({
-          email, password,
-          options: {
-            data: { username: nameInput.value.trim() },
-            emailRedirectTo: "https://playroom-eta.vercel.app/"
-          }
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const username = nameInput.value.trim();
+        if (username) await updateProfile(credential.user, { displayName: username });
+        await sendEmailVerification(credential.user, {
+          url: "https://playroom-eta.vercel.app/",
+          handleCodeInApp: false
         });
+        message.textContent = "Akun berhasil dibuat. Silakan cek email untuk verifikasi sebelum masuk.";
       } else {
-        result = await client.auth.signInWithPassword({ email, password });
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        if (!credential.user.emailVerified) {
+          message.textContent = "Email belum diverifikasi. Cek kotak masuk atau folder spam, lalu klik tautan verifikasi.";
+          return;
+        }
+        message.textContent = "Berhasil masuk ke PLAYROOM!";
+        close();
       }
-      if (result.error) throw result.error;
-      message.textContent = mode === "register"
-        ? "Pendaftaran berhasil. Cek email untuk verifikasi jika diminta."
-        : "Berhasil masuk! Sistem dashboard pemain akan diaktifkan pada tahap berikutnya.";
-    } catch (err) {
-      message.textContent = err.message || "Tidak dapat memproses akun.";
+    } catch (error) {
+      const messages = {
+        "auth/email-already-in-use": "Email ini sudah terdaftar. Coba masuk.",
+        "auth/invalid-email": "Format email tidak valid.",
+        "auth/weak-password": "Password terlalu lemah. Gunakan minimal 8 karakter.",
+        "auth/invalid-credential": "Email atau password salah.",
+        "auth/user-not-found": "Akun tidak ditemukan. Silakan daftar terlebih dahulu.",
+        "auth/wrong-password": "Password salah.",
+        "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
+        "auth/unauthorized-domain": "Domain website belum diizinkan di Firebase Authentication.",
+        "auth/operation-not-allowed": "Metode Email/Password belum diaktifkan di Firebase Console."
+      };
+      message.textContent = messages[error.code] || error.message || "Tidak dapat memproses akun.";
     } finally {
       submit.disabled = false;
       setMode(mode);
     }
   });
+
   window.PLAYROOM_AUTH = { open, close };
 })();
