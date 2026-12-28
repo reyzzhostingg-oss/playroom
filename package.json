@@ -1,0 +1,7 @@
+{
+  "name": "playroom-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PLAYROOM web starter for Vercel",
+  "engines": { "node": ">=18" }
+}
