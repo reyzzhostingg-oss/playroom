@@ -4,7 +4,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
-  sendEmailVerification
+  sendEmailVerification,
+  GoogleAuthProvider,
+  signInWithPopup
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 (() => {
@@ -18,6 +20,7 @@ import {
   const passwordInput = document.getElementById("authPassword");
   const submit = document.getElementById("authSubmit");
   const message = document.getElementById("authMessage");
+  const googleButton = document.getElementById("googleAuthButton");
   if (!modal || !form) return;
 
   const firebaseConfig = {
@@ -75,6 +78,26 @@ import {
   document.querySelectorAll("[data-auth-tab]").forEach(button =>
     button.addEventListener("click", () => setMode(button.dataset.authTab))
   );
+  googleButton?.addEventListener("click", async () => {
+    googleButton.disabled = true;
+    message.textContent = "Menghubungkan akun Google...";
+    try {
+      const provider = new GoogleAuthProvider();
+      const credential = await signInWithPopup(auth, provider);
+      message.textContent = `Berhasil masuk sebagai ${credential.user.displayName || credential.user.email}.`;
+      close();
+    } catch (error) {
+      const googleMessages = {
+        "auth/popup-closed-by-user": "Jendela Google ditutup sebelum login selesai.",
+        "auth/popup-blocked": "Popup diblokir browser. Izinkan popup lalu coba lagi.",
+        "auth/unauthorized-domain": "Tambahkan playroom-eta.vercel.app ke Authorized domains Firebase.",
+        "auth/operation-not-allowed": "Aktifkan provider Google di Firebase Authentication."
+      };
+      message.textContent = googleMessages[error.code] || error.message || "Login Google gagal.";
+    } finally {
+      googleButton.disabled = false;
+    }
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") close();
   });
