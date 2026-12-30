@@ -1,0 +1,14 @@
+"use client";
+import { useCallback,useEffect,useState } from "react";
+import Link from "next/link";
+type XPData={xp:number;coins:number;level:number;current_level_xp:number;next_level_xp:number;progress_percent:number;history:{amount:number;reason:string;created_at:string}[]};
+export default function ProgressPage(){
+ const [data,setData]=useState<XPData|null>(null);const [error,setError]=useState("");
+ const refresh=useCallback(async()=>{const r=await fetch("/api/progress",{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.message||"Gagal memuat progres.");setData(j.data);},[]);
+ useEffect(()=>{refresh().catch(e=>setError(e.message));},[refresh]);
+ return <main className="min-h-screen bg-[#f7f7f4] p-5 sm:p-8"><div className="mx-auto max-w-4xl"><header className="mb-7 flex items-center justify-between"><Link href="/dashboard" className="font-black">← NEXUS CHAT</Link><span className="text-xs font-black tracking-widest text-[#9747FF]">YOUR PROGRESS</span></header>
+ <section className="brutal-card bg-[#B8F34A] p-6"><p className="text-xs font-black tracking-[.2em]">LEVEL & EXPERIENCE</p><div className="mt-3 flex items-end justify-between gap-3"><div><p className="text-sm font-bold">LEVEL</p><h1 className="text-6xl font-black">{data?.level??"—"}</h1></div><div className="text-right"><p className="text-2xl font-black">{data?.xp??0} XP</p><p className="text-sm font-bold">{data?.coins??0} coins</p></div></div><div className="mt-5 h-4 overflow-hidden rounded-full border-2 border-black bg-white"><div className="h-full bg-[#9747FF] transition-all" style={{width:`${data?.progress_percent??0}%`}}/></div><p className="mt-2 text-xs font-bold">{data?.current_level_xp??0} / 100 XP menuju level berikutnya</p></section>
+ {error&&<p role="alert" className="mt-4 rounded-xl border-2 border-black bg-pink-100 p-3 text-sm font-bold">{error}</p>}
+ <section className="brutal-card mt-6 bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-xl font-black">Riwayat XP</h2><button onClick={()=>refresh().catch(e=>setError(e.message))} className="rounded-lg border-2 border-black bg-white px-3 py-2 text-xs font-black">Refresh</button></div><p className="mt-1 text-xs text-zinc-500">Kirim pesan yang valid mendapat 2 XP, maksimal 50 pesan ber-XP per hari.</p><div className="mt-4 divide-y-2 divide-black/10">{data?.history.map((item,i)=><div key={i} className="flex items-center justify-between gap-3 py-3"><div><p className="font-bold">{item.reason==="message_sent"?"Pesan terkirim":item.reason}</p><p className="text-xs text-zinc-500">{new Date(item.created_at).toLocaleString("id-ID")}</p></div><span className="font-black text-[#9747FF]">+{item.amount} XP</span></div>)}{!data?.history.length&&<p className="py-5 text-sm text-zinc-500">Belum ada riwayat XP. Mulai percakapan untuk mendapat XP.</p>}</div></section>
+ </div></main>;
+}
