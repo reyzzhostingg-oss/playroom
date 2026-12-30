@@ -88,8 +88,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           display_name: displayName,
           bio,
-          avatar_path: avatarPath || null,
-          avatar_url: avatarPath ? null : (avatarUrl.trim() || null)
+          ...(avatarPath ? { avatar_path: avatarPath } : { avatar_url: avatarUrl.trim() || null })
         })
       });
       const json = await response.json();
