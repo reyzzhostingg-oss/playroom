@@ -107,6 +107,7 @@ export default function AdminPage() {
           <Link href="/admin/reports" className="rounded-xl border-2 border-black bg-[#FF5CA8] px-4 py-3 text-sm font-black text-[#171717] shadow-[3px_3px_0_0_#171717]">Moderasi Laporan →</Link>
           <Link href="/admin/roles" className="rounded-xl border-2 border-black bg-[#B8F34A] px-4 py-3 text-sm font-black text-[#171717] shadow-[3px_3px_0_0_#171717]">Role & Permissions →</Link>
           <Link href="/admin/audit" className="rounded-xl border-2 border-black bg-[#397BFF] px-4 py-3 text-sm font-black text-white shadow-[3px_3px_0_0_#171717]">Audit Log Lengkap →</Link>
+          <Link href="/admin/games" className="rounded-xl border-2 border-black bg-[#9747FF] px-4 py-3 text-sm font-black text-white shadow-[3px_3px_0_0_#171717]">Game Management →</Link>
         </div>
         <section className="brutal-card bg-[#171717] p-6 text-white sm:p-8">
           <p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">NEXUS OPERATIONS</p>
