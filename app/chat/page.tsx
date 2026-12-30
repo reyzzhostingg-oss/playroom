@@ -127,6 +127,8 @@ export default function ChatPage() {
     const channel = supabase.channel(`chat:${active}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexus_messages", filter: `conversation_id=eq.${active}` }, () => {
         void loadMessages(active).catch(e => setError(e.message));
+        void loadStreak(active).catch(e => setError(e.message));
+        void loadChats().catch(e => setError(e.message));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
@@ -225,6 +227,8 @@ export default function ChatPage() {
       setReplyTo(null);
       setAttachment(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      await loadStreak(active);
+      await loadChats();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Terjadi kesalahan.");
     } finally {
