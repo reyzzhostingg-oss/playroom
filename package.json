@@ -3,14 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "description": "NEXUS CHAT — full-stack social messaging platform",
-  "engines": { "node": ">=20.9.0" },
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "android:sync": "cap sync android"
+    "android:sync": "cap sync android",
+    "android:add": "cap add android"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
