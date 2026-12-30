@@ -102,6 +102,9 @@ export default function AdminPage() {
           <Link href="/dashboard" className="font-black">← NEXUS CHAT</Link>
           <span className="text-xs font-black tracking-widest text-[#9747FF]">OWNER CONTROL CENTER</span>
         </header>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/admin/users" className="rounded-xl border-2 border-black bg-[#FFE14A] px-4 py-3 text-sm font-black text-[#171717] shadow-[3px_3px_0_0_#171717]">Kelola Pengguna →</Link>
+        </div>
         <section className="brutal-card bg-[#171717] p-6 text-white sm:p-8">
           <p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">NEXUS OPERATIONS</p>
           <h1 className="mt-2 text-4xl font-black sm:text-5xl">Admin Control Center</h1>
