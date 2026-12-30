@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   UserRound, MessageCircle, UsersRound, Megaphone, Gamepad2, CirclePlus,
   Settings, Flame, Trophy, Sparkles, Bell, Home, Crown, ChartNoAxesCombined,
-  Search, Plus
+  Search, Plus, Menu, X
 } from "lucide-react";
 
 const items = [
@@ -32,6 +33,17 @@ const appRoots = [
 
 export default function NexusShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/notifications", { cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(json => { if (active && json) setUnreadCount((json.data ?? []).filter((item: { read_at: string | null }) => !item.read_at).length); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
   const enabled = appRoots.some(root => pathname === root || pathname.startsWith(root + "/"));
   if (!enabled) return <>{children}</>;
 
@@ -72,10 +84,37 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
           </Link>
           <div className="nexus-topbar-actions">
             <Link href="/friends" className="nexus-icon-button" aria-label="Cari teman"><Search size={21} /></Link>
-            <Link href="/notifications" className="nexus-icon-button" aria-label="Notifikasi"><Bell size={21} /></Link>
-            <Link href="/dashboard" className="nexus-icon-button" aria-label="Beranda"><Home size={21} /></Link>
+            <Link href="/notifications" className="nexus-icon-button nexus-notification-button" aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"}>
+              <Bell size={21} />
+              {unreadCount > 0 && <span className="nexus-notification-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+            </Link>
+            <button type="button" className="nexus-icon-button" aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
+              aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(value => !value)}>
+              {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
         </header>
+        {mobileMenuOpen && (
+          <div className="nexus-mobile-menu" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+            <div className="nexus-mobile-menu-panel">
+              <div className="flex items-center justify-between border-b border-violet-500/30 pb-3">
+                <span className="font-black text-white">MENU NEXUS</span>
+                <button type="button" onClick={() => setMobileMenuOpen(false)} className="nexus-icon-button" aria-label="Tutup menu"><X size={20} /></button>
+              </div>
+              <nav className="mt-3 grid grid-cols-2 gap-2">
+                {items.map(({ href, label, icon: Icon }) => (
+                  <Link key={href} href={href} onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-xl border border-violet-500/30 bg-[#16092d] px-3 py-3 text-xs font-bold text-violet-100">
+                    <Icon size={17} />{label}
+                  </Link>
+                ))}
+              </nav>
+              <form action="/auth/signout" method="post" className="mt-3">
+                <button className="w-full rounded-xl border border-pink-500/50 bg-pink-950/40 px-3 py-3 text-sm font-black text-pink-200">Keluar dari akun</button>
+              </form>
+            </div>
+          </div>
+        )}
         <div className="nexus-page-content">{children}</div>
       </div>
       <nav className="nexus-mobile-nav" aria-label="Navigasi bawah">
