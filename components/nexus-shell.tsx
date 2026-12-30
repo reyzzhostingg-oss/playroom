@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   UserRound, MessageCircle, UsersRound, Megaphone, Gamepad2, CirclePlus,
-  Settings, Flame, Trophy, Sparkles, Bell, Home, Crown, ChartNoAxesCombined,
+  Settings, Flame, Trophy, Sparkles, Bell, Home, ChartNoAxesCombined,
   Search, Plus, Menu, X
 } from "lucide-react";
 
@@ -60,8 +60,9 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
     <div className="nexus-layout">
       <aside className="nexus-sidebar">
         <Link href="/dashboard" className="nexus-brand" aria-label="NEXUS CHAT home">
-          <span className="nexus-brand-mark">N</span>
+          <Image src="/nexus-chat-icon.svg" alt="" width={68} height={68} className="nexus-sidebar-logo" priority />
           <span className="nexus-brand-name">NEXUS <b>CHAT</b></span>
+          <span className="nexus-sidebar-tagline">Chat · Play · Connect</span>
         </Link>
         <nav className="nexus-nav" aria-label="Navigasi utama">
           {items.map(({ href, label, icon: Icon }) => {
@@ -71,11 +72,7 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
             </Link>;
           })}
         </nav>
-        <div className="nexus-premium">
-          <div className="nexus-premium-title"><Crown size={21} fill="#ffe14a" /> NEXUS PREMIUM</div>
-          <p>Fitur premium untuk pengalaman lebih lengkap.</p>
-          <Link href="/settings">Lihat fitur <span>→</span></Link>
-        </div>
+
       </aside>
       <div className="nexus-main">
         <header className="nexus-topbar">
