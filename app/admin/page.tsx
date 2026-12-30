@@ -73,7 +73,7 @@ export default function AdminPage() {
       });
       const json = await response.json();
       if (!response.ok) throw new Error(json.message || json.error || "Verifikasi gagal diproses.");
-      setNotice(verified ? `@\${username} berhasil diverifikasi.` : `Verifikasi @\${username} dicabut.`);
+      setNotice(verified ? `@${username} berhasil diverifikasi.` : `Verifikasi @${username} dicabut.`);
       setUsername(""); setReason(""); setPermanent(false);
       await refresh();
     } catch (err) {
