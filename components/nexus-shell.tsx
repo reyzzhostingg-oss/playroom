@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   UserRound, MessageCircle, UsersRound, Megaphone, Gamepad2, CirclePlus,
-  Settings, Flame, Trophy, Sparkles, Bell, Home, Crown, Gem, ChartNoAxesCombined
+  Settings, Flame, Trophy, Sparkles, Bell, Home, Crown, ChartNoAxesCombined,
+  Search, Plus
 } from "lucide-react";
 
 const items = [
@@ -34,6 +35,14 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
   const enabled = appRoots.some(root => pathname === root || pathname.startsWith(root + "/"));
   if (!enabled) return <>{children}</>;
 
+  const mobileItems = [
+    { href: "/dashboard", label: "Beranda", icon: Home },
+    { href: "/arcade", label: "Game", icon: Gamepad2 },
+    { href: "/stories", label: "Buat Story", icon: Plus, featured: true },
+    { href: "/notifications", label: "Notifikasi", icon: Bell },
+    { href: "/profile", label: "Profil", icon: UserRound }
+  ];
+
   return (
     <div className="nexus-layout">
       <aside className="nexus-sidebar">
@@ -57,16 +66,28 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
       </aside>
       <div className="nexus-main">
         <header className="nexus-topbar">
-          <div className="nexus-topbar-title"><span className="nexus-live-dot" /> NEXUS SOCIAL SPACE</div>
+          <Link href="/dashboard" className="nexus-topbar-title">
+            <span className="nexus-live-dot" />
+            <span>NEXUS CHAT <small className="ml-2 hidden font-semibold tracking-normal text-violet-300 sm:inline">Chat · Play · Connect · Together!</small></span>
+          </Link>
           <div className="nexus-topbar-actions">
-            <div className="nexus-wallet"><span className="wallet-coin">◉</span><span>—</span><small>Koin</small></div>
-            <div className="nexus-wallet"><Gem size={19} color="#c88aff" fill="#9747ff" /><span>—</span><small>Gem</small></div>
+            <Link href="/friends" className="nexus-icon-button" aria-label="Cari teman"><Search size={21} /></Link>
             <Link href="/notifications" className="nexus-icon-button" aria-label="Notifikasi"><Bell size={21} /></Link>
             <Link href="/dashboard" className="nexus-icon-button" aria-label="Beranda"><Home size={21} /></Link>
           </div>
         </header>
         <div className="nexus-page-content">{children}</div>
       </div>
+      <nav className="nexus-mobile-nav" aria-label="Navigasi bawah">
+        {mobileItems.map(({ href, label, icon: Icon, featured }) => {
+          const active = pathname === href || pathname.startsWith(href + "/");
+          return <Link key={href} href={href} aria-label={label}
+            className={featured ? "nexus-mobile-link nexus-mobile-add" : `nexus-mobile-link ${active ? "active" : ""}`}>
+            <Icon size={featured ? 25 : 22} strokeWidth={2.5} />
+            {!featured && <span>{label}</span>}
+          </Link>;
+        })}
+      </nav>
     </div>
   );
 }
