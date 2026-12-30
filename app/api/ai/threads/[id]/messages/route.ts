@@ -4,13 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({ message: z.string().trim().min(1).max(2000) }).strict();
 type ProviderResponse = {
-  output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
+  output?: Array<{ content?: Array<{ type?: string; text?: string; refusal?: string }> }>;
 };
 
 const AI_INSTRUCTIONS = [
   "Kamu adalah Nexus AI, asisten ramah di aplikasi NEXUS CHAT.",
   "Jawab dalam bahasa yang digunakan pengguna, jelas, ringkas, dan sesuai usia remaja.",
   "Jangan memberikan petunjuk untuk aktivitas berbahaya, senjata, zat berbahaya, perjudian, atau konten seksual.",
+  "Jangan memberikan detail atau arahan terkait bunuh diri atau melukai diri sendiri; arahkan pengguna untuk berbicara dengan orang dewasa tepercaya dan mencari bantuan segera bila ada bahaya.",
   "Untuk topik kesehatan, keselamatan, atau masalah serius, berikan informasi umum dan anjurkan pengguna berbicara dengan orang dewasa tepercaya atau profesional yang sesuai.",
   "Jangan mengaku sebagai manusia, jangan meminta kata sandi, kode OTP, atau data rahasia."
 ].join(" ");
@@ -34,9 +35,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "INVALID_THREAD_ID" }, { status: 400 });
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "AI_NOT_CONFIGURED", message: "Nexus AI belum dikonfigurasi oleh pemilik aplikasi." }, { status: 503 });
-
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "INVALID_INPUT", details: parsed.error.flatten() }, { status: 400 });
 
@@ -47,6 +45,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { data: thread } = await supabase.from("nexus_ai_threads").select("id")
     .eq("id", id).eq("user_id", user.id).maybeSingle();
   if (!thread) return NextResponse.json({ error: "THREAD_NOT_FOUND" }, { status: 404 });
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return NextResponse.json({ error: "AI_NOT_CONFIGURED", message: "Nexus AI belum dikonfigurasi oleh pemilik aplikasi." }, { status: 503 });
 
   const minuteAgo = new Date(Date.now() - 60_000).toISOString();
   const { count } = await supabase.from("nexus_ai_messages").select("id", { count: "exact", head: true })
@@ -61,6 +61,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .insert({ thread_id: id, user_id: user.id, role: "user", content: parsed.data.message })
     .select("id,role,content,created_at").single();
   if (userInsertError) return NextResponse.json({ error: "AI_MESSAGE_SAVE_FAILED", message: userInsertError.message }, { status: 400 });
+  await supabase.from("nexus_ai_threads").update({ title: parsed.data.message.slice(0, 80) })
+    .eq("id", id).eq("user_id", user.id).eq("title", "Percakapan baru");
 
   const input = [
     ...(history ?? []).reverse().map(item => ({ role: item.role as "user" | "assistant", content: item.content })),
