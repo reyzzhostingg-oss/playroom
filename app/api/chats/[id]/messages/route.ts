@@ -29,7 +29,7 @@ const messageSchema = z.object({
 async function withSignedMedia(supabase: Awaited<ReturnType<typeof createClient>>, message: {
   id: string; conversation_id: string; sender_id: string; body: string | null;
   reply_to: string | null; created_at: string; media_url: string | null;
-  media_name: string | null; media_type: string | null;
+  media_name: string | null; media_type: string | null; is_automated: boolean;
 }) {
   if (!message.media_url) return message;
   const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(message.media_url, 60 * 60);
