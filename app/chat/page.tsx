@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string; created_by: string } | null };
 type Member = { user_id: string; role: string; joined_at: string; profile: { id: string; username: string; display_name: string; avatar_url: string | null } | null; is_me: boolean };
-type Message = { id: string; sender_id: string; body: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null; is_automated: boolean };
+type Message = { id: string; sender_id: string; body: string | null; reply_to: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null; is_automated: boolean };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
@@ -27,6 +27,7 @@ export default function ChatPage() {
   const [pollBusy, setPollBusy] = useState(false);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [body, setBody] = useState("");
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -171,12 +172,13 @@ export default function ChatPage() {
       const response = await fetch(`/api/chats/${active}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: body.trim(), ...media })
+        body: JSON.stringify({ body: body.trim(), reply_to: replyTo?.id, ...media })
       });
       const json = await response.json();
       if (!response.ok) throw new Error(json.message || json.error || "Pesan gagal dikirim.");
       setMessages(current => current.some(item => item.id === json.data.id) ? current : [...current, json.data]);
       setBody("");
+      setReplyTo(null);
       setAttachment(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (e) {
@@ -378,16 +380,24 @@ export default function ChatPage() {
         </section>
         <div className="flex-1 space-y-3 overflow-y-auto py-4">
           {messages.map(message => <article key={message.id} className="max-w-[90%] rounded-2xl border-2 border-black bg-[#f0e9ff] p-3">
+            {message.reply_to && (() => {
+              const parent = messages.find(item => item.id === message.reply_to);
+              return <div className="mb-2 rounded-lg border-l-4 border-[#9747FF] bg-white/80 p-2 text-[11px]"><p className="font-black">Membalas pesan</p><p className="mt-1 line-clamp-2 text-zinc-600">{parent?.body || parent?.media_name || "Pesan sebelumnya"}</p></div>;
+            })()}
             {message.body && <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>}
             {message.media_url && message.media_type?.startsWith("image/") && <img src={message.media_url} alt={message.media_name || "Gambar kiriman"} className="mt-2 max-h-72 max-w-full rounded-xl border-2 border-black object-contain" />}
             {message.media_url && message.media_type?.startsWith("video/") && <video src={message.media_url} controls playsInline className="mt-2 max-h-72 w-full rounded-xl border-2 border-black" />}
             {message.media_url && message.media_type?.startsWith("audio/") && <div className="mt-2 rounded-xl border-2 border-black bg-white p-3"><p className="mb-2 text-xs font-black">🎙️ {message.media_name || "Voice note"}</p><audio src={message.media_url} controls className="w-full" /></div>}
             {message.media_url && !message.media_type?.startsWith("image/") && !message.media_type?.startsWith("video/") && !message.media_type?.startsWith("audio/") && <a href={message.media_url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 rounded-xl border-2 border-black bg-white p-3 text-sm font-bold underline">📎 {message.media_name || "Buka lampiran"}</a>}
-            <div className="mt-2 flex flex-wrap items-center gap-2"><time className="text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>{message.is_automated && <span className="rounded border border-black/40 bg-[#FFE14A] px-2 py-0.5 text-[9px] font-black">AUTO-REPLY</span>}</div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2"><time className="text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>{message.is_automated && <span className="rounded border border-black/40 bg-[#FFE14A] px-2 py-0.5 text-[9px] font-black">AUTO-REPLY</span>}</div>
+              <button type="button" disabled={busy || !active} onClick={() => setReplyTo(message)} className="text-[10px] font-black underline decoration-[#9747FF] underline-offset-2">Balas</button>
+            </div>
           </article>)}
           {!messages.length && <p className="py-12 text-center text-sm text-zinc-500">Belum ada pesan. Mulai percakapan.</p>}
         </div>
         {error && <p role="alert" className="mb-3 rounded-lg bg-pink-100 p-2 text-sm">{error}</p>}
+        {replyTo && <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFE14A] p-3 text-xs font-bold"><span className="min-w-0 truncate">Membalas: {replyTo.body || replyTo.media_name || "Lampiran"}</span><button type="button" onClick={() => setReplyTo(null)} className="rounded-lg border-2 border-black bg-white px-2 py-1 font-black">Batal</button></div>}
         {attachment && <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFE14A] p-3 text-xs font-bold"><span className="min-w-0 truncate">📎 {attachment.name}</span><button type="button" onClick={() => { setAttachment(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} className="rounded-lg border-2 border-black bg-white px-2 py-1 font-black">Hapus</button></div>}
         <form onSubmit={sendMessage} className="flex flex-wrap items-center gap-2">
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/wav,application/pdf,text/plain" className="hidden"
