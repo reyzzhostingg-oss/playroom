@@ -1,0 +1,2 @@
+-- The UNO engine is installed in the later private-hand migration so game state never publishes players' hands.
+-- This file preserves the applied remote migration version.
