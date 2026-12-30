@@ -9,5 +9,5 @@ export default defineConfig([
     // currently flags the established refresh/subscription pattern across the app.
     rules: { "react-hooks/set-state-in-effect": "off" }
   },
-  globalIgnores([".next/**","out/**","build/**","next-env.d.ts"])
+  globalIgnores([".next/**","out/**","build/**","next-env.d.ts","supabase/functions/**"])
 ]);
