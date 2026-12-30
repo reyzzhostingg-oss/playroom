@@ -41,7 +41,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { username: username.trim().toLowerCase(), display_name: username.trim() } }
+          options: { data: { username: username.trim().toLowerCase(), display_name: username.trim(), terms_accepted: true, terms_version: "2026-12-31", terms_accepted_at: new Date().toISOString() } }
         });
         if (authError) throw authError;
         if (data.session) {
