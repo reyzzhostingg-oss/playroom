@@ -36,6 +36,8 @@ jobs:
           retention-days: 7
       - name: TypeScript
         run: npm run typecheck
+      - name: Unit tests
+        run: npm test
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
