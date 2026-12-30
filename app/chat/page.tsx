@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string } | null };
+type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string; created_by: string } | null };
+type Member = { user_id: string; role: string; joined_at: string; profile: { id: string; username: string; display_name: string; avatar_url: string | null } | null; is_me: boolean };
 type Message = { id: string; sender_id: string; body: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
@@ -11,6 +12,11 @@ type Streak = { current_count: number; best_count: number; last_activity_date: s
 export default function ChatPage() {
   const router = useRouter();
   const [chats, setChats] = useState<Chat[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [inviteUsername, setInviteUsername] = useState("");
+  const [memberBusy, setMemberBusy] = useState(false);
+  const [memberNotice, setMemberNotice] = useState("");
+  const [newChatKind, setNewChatKind] = useState<"group" | "channel">("group");
   const [active, setActive] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [activeCall, setActiveCall] = useState<Call | null>(null);
@@ -52,6 +58,13 @@ export default function ChatPage() {
     if (!response.ok) throw new Error(json.message || "Tidak dapat memuat polling.");
     setPolls(json.data ?? []);
   }, []);
+  const loadMembers = useCallback(async (chatId: string) => {
+    if (!chatId) { setMembers([]); return; }
+    const response = await fetch(`/api/chats/${chatId}/members`, { cache: "no-store" });
+    const json = await response.json();
+    if (!response.ok) throw new Error(json.message || json.error || "Tidak dapat memuat anggota.");
+    setMembers(json.data ?? []);
+  }, []);
   const loadStreak = useCallback(async (chatId: string) => {
     if (!chatId) { setStreak(null); return; }
     const response = await fetch(`/api/chats/${chatId}/streak`, { cache: "no-store" });
@@ -69,8 +82,11 @@ export default function ChatPage() {
   }, []);
   useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
   useEffect(() => {
-    if (!active) { setActiveCall(null); setPolls([]); setStreak(null); return; }
+    if (!active) { setActiveCall(null); setPolls([]); setStreak(null); setMembers([]); return; }
     loadMessages(active).catch(e => setError(e.message));
+    const activeSummary = chats.find(item => item.nexus_conversations?.id === active)?.nexus_conversations;
+    if (activeSummary && activeSummary.kind !== "direct") loadMembers(active).catch(e => setError(e.message));
+    else setMembers([]);
     loadPolls(active).catch(e => setError(e.message));
     loadStreak(active).catch(e => setError(e.message));
     const refreshCall = () => {
@@ -91,16 +107,45 @@ export default function ChatPage() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [active, loadMessages, loadPolls, loadStreak]);
+  }, [active, chats, loadMessages, loadMembers, loadPolls, loadStreak]);
   async function createChat(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const response = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, kind: "group" }) });
+      const response = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, kind: newChatKind }) });
       const json = await response.json();
       if (!response.ok) throw new Error(json.message || "Gagal membuat ruang.");
-      setTitle(""); await loadChats(); setActive(json.data.id);
+      setTitle(""); await loadChats(); setActive(json.data.id); setNewChatKind("group");
     } catch (e) { setError(e instanceof Error ? e.message : "Terjadi kesalahan."); }
     finally { setBusy(false); }
+  }
+  async function inviteMember(event: React.FormEvent) {
+    event.preventDefault();
+    if (!active || !inviteUsername.trim() || memberBusy) return;
+    setMemberBusy(true); setError(""); setMemberNotice("");
+    try {
+      const response = await fetch(`/api/chats/${active}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: inviteUsername.trim() })
+      });
+      const json = await response.json();
+      if (!response.ok) {
+        const code = String(json.error || "");
+        const message = code.includes("FRIENDSHIP_REQUIRED") ? "Pengguna harus sudah menjadi temanmu."
+          : code.includes("ALREADY_MEMBER") ? "Pengguna sudah menjadi anggota."
+          : code.includes("ONLY_GROUP_OWNER") ? "Hanya pemilik grup/channel yang dapat mengundang."
+          : json.message || code || "Undangan gagal dikirim.";
+        throw new Error(message);
+      }
+      setInviteUsername("");
+      setMemberNotice(`@${json.data.username} berhasil ditambahkan.`);
+      await loadMembers(active);
+      await loadChats();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Undangan gagal dikirim.");
+    } finally {
+      setMemberBusy(false);
+    }
   }
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault();
@@ -229,11 +274,14 @@ export default function ChatPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Terjadi kesalahan."); }
     finally { setBusy(false); }
   }
+  const selectedChat = chats.find(item => item.nexus_conversations?.id === active) ?? null;
+  const selectedConversation = selectedChat?.nexus_conversations ?? null;
+
   return <main className="min-h-screen bg-[#f7f7f4] p-4 sm:p-8"><div className="mx-auto max-w-6xl">
     <header className="mb-6 flex items-center justify-between"><Link href="/dashboard" className="font-black">← NEXUS CHAT</Link><span className="text-xs font-black tracking-widest text-[#9747FF]">REALTIME MESSAGING</span></header>
     <div className="grid min-h-[70vh] gap-5 md:grid-cols-[280px_1fr]">
       <aside className="brutal-card bg-white p-4"><h1 className="text-xl font-black">Ruang chat</h1>
-        <form onSubmit={createChat} className="my-4 flex gap-2"><input className="field min-w-0" value={title} onChange={e => setTitle(e.target.value)} placeholder="Nama grup" required maxLength={80}/><button className="brutal-button bg-[#FFE14A] px-3" disabled={busy}>+</button></form>
+        <form onSubmit={createChat} className="my-4 grid gap-2"><input className="field min-w-0" value={title} onChange={e => setTitle(e.target.value)} placeholder="Nama ruang" required maxLength={80}/><div className="flex gap-2"><select value={newChatKind} onChange={e => setNewChatKind(e.target.value as "group" | "channel")} className="field min-w-0 flex-1"><option value="group">Grup</option><option value="channel">Channel</option></select><button className="brutal-button bg-[#FFE14A] px-4" disabled={busy}>Buat +</button></div></form>
         <div className="space-y-2">{chats.map(chat => chat.nexus_conversations && <button key={chat.nexus_conversations.id} onClick={() => setActive(chat.nexus_conversations!.id)} className={`w-full rounded-xl border-2 border-black p-3 text-left text-sm font-bold ${active === chat.nexus_conversations.id ? "bg-[#B8F34A]" : "bg-white"}`}>{chat.nexus_conversations.title || "Percakapan"}</button>)}</div>
       </aside>
       <section className="brutal-card flex min-h-[65vh] flex-col bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-3">
@@ -244,6 +292,39 @@ export default function ChatPage() {
             <button onClick={() => startCall("video")} disabled={!active || busy} className="rounded-lg border-2 border-black bg-[#397BFF] px-3 py-2 text-xs font-black text-white disabled:opacity-40">▣ Video</button>
           </div>
         </div>
+        {selectedConversation && selectedConversation.kind !== "direct" && (
+          <section className="mt-4 rounded-2xl border-2 border-black bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-black tracking-widest">{selectedConversation.kind === "channel" ? "CHANNEL MEMBERS" : "GROUP MEMBERS"}</p>
+                <p className="mt-1 text-[11px] text-zinc-500">{members.length} anggota · {selectedChat?.role === "owner" ? "Kamu pemilik ruang" : "Anggota ruang"}</p>
+              </div>
+              <button type="button" onClick={() => loadMembers(active).catch(e => setError(e.message))} className="rounded-lg border-2 border-black bg-[#FFE14A] px-3 py-2 text-[10px] font-black">Refresh anggota</button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {members.map(member => (
+                <div key={member.user_id} className="flex min-w-0 items-center gap-2 rounded-xl border-2 border-black bg-[#f7f7f4] px-3 py-2">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-black bg-[#B8F34A] text-xs font-black">
+                    {(member.profile?.display_name || member.profile?.username || "N").slice(0,1).toUpperCase()}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block max-w-36 truncate text-xs font-black">{member.profile?.display_name || member.profile?.username || "Pengguna"}</span>
+                    <span className="block text-[10px] text-zinc-500">@{member.profile?.username || "akun"} · {member.role}</span>
+                  </span>
+                </div>
+              ))}
+              {!members.length && <p className="text-xs text-zinc-500">Belum ada data anggota.</p>}
+            </div>
+            {selectedChat?.role === "owner" && (
+              <form onSubmit={inviteMember} className="mt-4 flex flex-col gap-2 border-t-2 border-black/10 pt-3 sm:flex-row">
+                <input value={inviteUsername} onChange={event => setInviteUsername(event.target.value)} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" required placeholder="Username teman yang sudah terhubung" className="field min-w-0 flex-1" />
+                <button disabled={memberBusy || !inviteUsername.trim()} className="rounded-xl border-2 border-black bg-[#B8F34A] px-4 py-3 text-xs font-black disabled:opacity-40">{memberBusy ? "Menambahkan..." : "Tambah anggota"}</button>
+              </form>
+            )}
+            {memberNotice && <p role="status" className="mt-2 text-xs font-bold text-green-800">{memberNotice}</p>}
+            <p className="mt-2 text-[10px] text-zinc-500">Undangan hanya bisa dilakukan oleh pemilik ruang dan pengguna yang sudah menjadi teman.</p>
+          </section>
+        )}
         <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FF5CA8] p-4">
           <div><p className="text-xs font-black tracking-widest">CHAT STREAK</p><p className="mt-1 text-sm font-black">🔥 {streak?.current_count ?? 0} hari beruntun</p></div>
           <div className="text-right"><p className="text-[10px] font-black tracking-widest">REKOR TERBAIK</p><p className="mt-1 text-lg font-black">{streak?.best_count ?? 0} hari</p></div>
