@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type Profile = {
@@ -8,6 +8,7 @@ type Profile = {
   username: string;
   display_name: string;
   avatar_url: string | null;
+  avatar_path: string | null;
   bio: string | null;
   created_at?: string;
 };
@@ -17,6 +18,9 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarPath, setAvatarPath] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -34,12 +38,46 @@ export default function ProfilePage() {
           setDisplayName(json.data.display_name ?? "");
           setBio(json.data.bio ?? "");
           setAvatarUrl(json.data.avatar_url ?? "");
+          setAvatarPath(json.data.avatar_path ?? "");
         }
       })
       .catch(err => { if (alive) setError(err instanceof Error ? err.message : "Terjadi kesalahan."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
+
+  async function uploadAvatar(file: File | null) {
+    if (!file) return;
+    if (!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
+      setError("Format avatar harus JPG, PNG, WEBP, atau AVIF.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    if (file.size < 1 || file.size > 10 * 1024 * 1024) {
+      setError("Ukuran avatar maksimal 10 MB.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+
+    setUploading(true); setError(""); setNotice("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("bucket", "avatars");
+      const response = await fetch("/api/storage/upload", { method: "POST", body: form });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.message || json.error || "Foto profil gagal diunggah.");
+      if (!json.data.signedUrl) throw new Error("Foto berhasil diunggah, tetapi pratinjau gagal dibuat.");
+      setAvatarPath(json.data.path);
+      setAvatarUrl(json.data.signedUrl);
+      setNotice("Foto profil sudah diunggah. Tekan Simpan Profil untuk menerapkannya.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Foto profil gagal diunggah.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   async function save() {
     setSaving(true); setError(""); setNotice("");
@@ -50,12 +88,15 @@ export default function ProfilePage() {
         body: JSON.stringify({
           display_name: displayName,
           bio,
-          avatar_url: avatarUrl.trim() || null
+          avatar_path: avatarPath || null,
+          avatar_url: avatarPath ? null : (avatarUrl.trim() || null)
         })
       });
       const json = await response.json();
       if (!response.ok) throw new Error(json.message || "Profil gagal disimpan.");
       setProfile(current => current ? { ...current, ...json.data } : json.data);
+      setAvatarPath(json.data.avatar_path ?? "");
+      setAvatarUrl(json.data.avatar_url ?? "");
       setNotice("Profil berhasil diperbarui.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
@@ -77,13 +118,19 @@ export default function ProfilePage() {
           <p className="mt-2 text-sm">Atur nama tampilan dan informasi yang dilihat temanmu.</p>
         </section>
         <section className="brutal-card mt-6 bg-white p-5 sm:p-7">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-black bg-[#FFE14A] text-3xl font-black text-black">
               {avatarUrl ? <img src={avatarUrl} alt="Pratinjau avatar" className="size-full object-cover" /> : (displayName || profile?.username || "N").slice(0,1).toUpperCase()}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-xl font-black">{displayName || profile?.username || "Nexus User"}</p>
               <p className="truncate text-sm text-zinc-500">@{profile?.username || "username"}</p>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || saving}
+                className="mt-2 rounded-lg border-2 border-black bg-[#FFE14A] px-3 py-2 text-xs font-black disabled:opacity-50">
+                {uploading ? "Mengunggah..." : "Unggah Foto Profil"}
+              </button>
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden"
+                onChange={event => uploadAvatar(event.target.files?.[0] ?? null)} />
             </div>
           </div>
 
@@ -96,13 +143,16 @@ export default function ProfilePage() {
           <label className="mt-4 grid gap-2 text-sm font-black">Bio
             <textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={240} rows={3} className="field resize-y" placeholder="Ceritakan sedikit tentang dirimu..." />
           </label>
-          <label className="mt-4 grid gap-2 text-sm font-black">URL avatar
-            <input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} maxLength={2048} className="field" placeholder="https://..." />
-          </label>
-          <p className="mt-2 text-[10px] text-zinc-500">Gunakan tautan gambar yang aman dan dapat diakses publik. Jangan masukkan informasi sensitif ke bio.</p>
+          <details className="mt-4">
+            <summary className="cursor-pointer text-xs font-black">Atau pakai URL gambar HTTPS</summary>
+            <label className="mt-2 grid gap-2 text-sm font-black">URL avatar
+              <input type="url" value={avatarPath ? "" : avatarUrl} onChange={event => { setAvatarPath(""); setAvatarUrl(event.target.value); }} maxLength={2048} className="field" placeholder="https://..." />
+            </label>
+          </details>
+          <p className="mt-2 text-[10px] text-zinc-500">Jangan masukkan informasi sensitif ke bio.</p>
           {error && <p role="alert" className="mt-4 rounded-xl border-2 border-black bg-pink-100 p-3 text-sm font-bold">{error}</p>}
           {notice && <p role="status" className="mt-4 rounded-xl border-2 border-black bg-[#B8F34A] p-3 text-sm font-bold">{notice}</p>}
-          <button onClick={save} disabled={loading || saving || !displayName.trim()} className="mt-5 rounded-xl border-2 border-black bg-[#9747FF] px-5 py-3 text-sm font-black text-white shadow-[3px_3px_0_0_#171717] disabled:opacity-50">
+          <button onClick={save} disabled={loading || saving || uploading || !displayName.trim()} className="mt-5 rounded-xl border-2 border-black bg-[#9747FF] px-5 py-3 text-sm font-black text-white shadow-[3px_3px_0_0_#171717] disabled:opacity-50">
             {loading ? "Memuat..." : saving ? "Menyimpan..." : "Simpan Profil"}
           </button>
         </section>
