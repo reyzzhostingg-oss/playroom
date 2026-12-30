@@ -50,7 +50,7 @@ jobs:
             fi
             sleep 2
           done
-          for route in / /login /register /reset-password; do
+          for route in / /login /register /reset-password /maintenance /dashboard /profile /settings /chat /channels /friends /stories /calls /arcade /communities /tournaments /notifications /missions /achievements /leaderboard /progress /ai /admin /admin/audit /admin/economy /admin/games /admin/reports /admin/roles /admin/users; do
             status=$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000$route")
             if [ "$status" -lt 200 ] || [ "$status" -ge 400 ]; then
               echo "Route $route returned HTTP $status"
