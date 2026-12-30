@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -39,7 +40,7 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
     let active = true;
     fetch("/api/notifications", { cache: "no-store" })
       .then(async response => response.ok ? response.json() : null)
-      .then(json => { if (active && json) setUnreadCount((json.data ?? []).filter((item: { read_at: string | null }) => !item.read_at).length); })
+      .then(json => { if (active && json) setUnreadCount(Number(json.unread_count ?? (json.data ?? []).filter((item: { read_at: string | null }) => !item.read_at).length)); })
       .catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -79,8 +80,8 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
       <div className="nexus-main">
         <header className="nexus-topbar">
           <Link href="/dashboard" className="nexus-topbar-title">
-            <span className="nexus-live-dot" />
-            <span>NEXUS CHAT <small className="ml-2 hidden font-semibold tracking-normal text-violet-300 sm:inline">Chat · Play · Connect · Together!</small></span>
+            <Image src="/nexus-chat-icon.svg" alt="" width={48} height={48} className="nexus-topbar-logo" priority />
+            <span className="nexus-topbar-wordmark">NEXUS <b>CHAT</b><small>Chat · Play · Connect · Together!</small></span>
           </Link>
           <div className="nexus-topbar-actions">
             <Link href="/friends" className="nexus-icon-button" aria-label="Cari teman"><Search size={21} /></Link>
