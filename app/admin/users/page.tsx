@@ -20,6 +20,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [total, setTotal] = useState(0);
+  const [canSanction, setCanSanction] = useState(false);
 
   const loadUsers = useCallback(async (search: string) => {
     setLoading(true);
@@ -31,6 +32,7 @@ export default function AdminUsersPage() {
       if (!response.ok) throw new Error(json.error === "ADMIN_REQUIRED" ? "Akses khusus admin diperlukan." : "Gagal memuat daftar pengguna.");
       setUsers(json.data ?? []);
       setTotal(json.pagination?.total ?? 0);
+      setCanSanction(["owner", "super_admin"].includes(json.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
     } finally {
@@ -95,7 +97,7 @@ export default function AdminUsersPage() {
                 {user.verified && <span className="rounded-lg border-2 border-black bg-[#397BFF] px-2 py-1 text-[10px] font-black text-white">VERIFIED</span>}
                 {user.sanction && <span className="rounded-lg border-2 border-black bg-[#FF5CA8] px-2 py-1 text-[10px] font-black">{user.sanction.action === "ban" ? "BANNED" : "SUSPENDED"}</span>}
               </div>
-              {user.role !== "owner" && (
+              {canSanction && user.role !== "owner" && (
                 <div className="flex w-full flex-wrap gap-2 border-t-2 border-black/10 pt-3">
                   {user.sanction ? (
                     <button onClick={() => void sanctionUser(user, "unban")} className="rounded-lg border-2 border-black bg-[#B8F34A] px-3 py-2 text-xs font-black">Buka Blokir</button>
