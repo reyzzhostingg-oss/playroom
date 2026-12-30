@@ -5,6 +5,17 @@ import Link from "next/link";
 
 type AdminData = {
   role: string;
+  stats: {
+    total_users: number;
+    new_users_7d: number;
+    total_messages: number;
+    total_groups: number;
+    total_channels: number;
+    total_communities: number;
+    total_game_rooms: number;
+    total_calls: number;
+    online_users: number | null;
+  };
   maintenance: { enabled: boolean; message: string; updated_at: string } | null;
   settings: { key: string; value: unknown; updated_at: string }[];
   feature_flags: { feature_key: string; enabled: boolean; config: unknown; updated_at: string }[];
@@ -124,7 +135,17 @@ set role = 'owner', permissions = '{}'::jsonb, updated_at = now();`;
 
         {data && (
           <>
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="brutal-card bg-[#FFE14A] p-5"><p className="text-xs font-black">TOTAL USERS</p><p className="mt-2 text-4xl font-black">{data.stats.total_users.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-[#B8F34A] p-5"><p className="text-xs font-black">NEW USERS · 7 DAYS</p><p className="mt-2 text-4xl font-black">{data.stats.new_users_7d.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-[#397BFF] p-5 text-white"><p className="text-xs font-black">TOTAL MESSAGES</p><p className="mt-2 text-4xl font-black">{data.stats.total_messages.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-[#FF5CA8] p-5"><p className="text-xs font-black">GROUPS</p><p className="mt-2 text-4xl font-black">{data.stats.total_groups.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-white p-5"><p className="text-xs font-black">CHANNELS</p><p className="mt-2 text-4xl font-black">{data.stats.total_channels.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-white p-5"><p className="text-xs font-black">COMMUNITIES</p><p className="mt-2 text-4xl font-black">{data.stats.total_communities.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-white p-5"><p className="text-xs font-black">GAME ROOMS</p><p className="mt-2 text-4xl font-black">{data.stats.total_game_rooms.toLocaleString("id-ID")}</p></div>
+              <div className="brutal-card bg-white p-5"><p className="text-xs font-black">CALL RECORDS</p><p className="mt-2 text-4xl font-black">{data.stats.total_calls.toLocaleString("id-ID")}</p></div>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <div className="brutal-card bg-[#FFE14A] p-5"><p className="text-xs font-black">AUDIT LOGS</p><p className="mt-2 text-4xl font-black">{data.audit_logs.length}</p></div>
               <div className="brutal-card bg-[#397BFF] p-5 text-white"><p className="text-xs font-black">VERIFIED USERS</p><p className="mt-2 text-4xl font-black">{data.verified_users.length}</p></div>
               <div className="brutal-card bg-[#FF5CA8] p-5"><p className="text-xs font-black">MAINTENANCE</p><p className="mt-2 text-2xl font-black">{maintenance ? "ON" : "OFF"}</p></div>
