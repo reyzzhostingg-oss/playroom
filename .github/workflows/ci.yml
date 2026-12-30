@@ -21,6 +21,19 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Dependency security audit report
+        if: always()
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const r=require("./npm-audit.json"); const v=r.metadata?.vulnerabilities ?? {}; console.log(JSON.stringify({info:v.info??0,low:v.low??0,moderate:v.moderate??0,high:v.high??0,critical:v.critical??0},null,2));'
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-dependency-audit
+          path: npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: TypeScript
         run: npm run typecheck
       - uses: denoland/setup-deno@v2
@@ -61,23 +74,25 @@ jobs:
           done
 
   android-apk:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_android == true
+    if: github.event_name == 'workflow_dispatch' && inputs.build_android == true && vars.NEXUS_RELEASE_QA_APPROVED == 'true'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      NEXUS_WEB_URL: ${{ vars.NEXUS_WEB_URL || 'https://playroom-eta.vercel.app' }}
+      NEXUS_WEB_URL: ${{ vars.NEXUS_WEB_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate release configuration
+        run: test -n "$NEXUS_WEB_URL"
       - name: Prepare Capacitor web directory
         run: |
           mkdir -p www
