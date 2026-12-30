@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 
 type Thread = { id: string; title: string; created_at: string; updated_at: string };
@@ -87,8 +88,8 @@ export default function NexusAiPage() {
           : json.message || "Nexus AI tidak dapat menjawab sekarang.";
         throw new Error(message);
       }
-      setMessages(current => [...current, json.data.user, json.data.assistant]);
       setInput("");
+      await loadMessages(threadId);
       await loadThreads();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
