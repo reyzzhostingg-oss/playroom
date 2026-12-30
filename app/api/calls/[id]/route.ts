@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-const actionSchema = z.object({ action: z.enum(["join","end"]) }).strict();
+const actionSchema = z.object({ action: z.enum(["join","end","reject"]) }).strict();
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -33,6 +33,22 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     .select("id,status,started_by").eq("id", id).maybeSingle();
   if (readError) return NextResponse.json({ error: "CALL_READ_FAILED", message: readError.message }, { status: 500 });
   if (!call) return NextResponse.json({ error: "CALL_NOT_FOUND" }, { status: 404 });
+
+  if (parsed.data.action === "reject") {
+    if (call.started_by === user.id) {
+      return NextResponse.json({ error: "CALLER_CANNOT_REJECT_OWN_CALL" }, { status: 403 });
+    }
+    if (call.status !== "ringing") {
+      return NextResponse.json({ error: "CALL_NOT_RINGING" }, { status: 409 });
+    }
+    const { data: rejected, error: rejectError } = await supabase.from("nexus_calls")
+      .update({ status: "rejected", ended_at: new Date().toISOString() })
+      .eq("id", id).eq("status", "ringing")
+      .select("id,status,ended_at").maybeSingle();
+    if (rejectError) return NextResponse.json({ error: "CALL_REJECT_FAILED", message: rejectError.message }, { status: 400 });
+    if (!rejected) return NextResponse.json({ error: "CALL_ALREADY_HANDLED" }, { status: 409 });
+    return NextResponse.json({ data: rejected });
+  }
 
   if (parsed.data.action === "join") {
     if (call.status === "ended" || call.status === "missed" || call.status === "rejected") {
