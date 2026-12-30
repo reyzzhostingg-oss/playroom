@@ -15,7 +15,8 @@ NEXUS CHAT is being migrated from the original PLAYROOM starter into a full-stac
 - Realtime message INSERT subscription in the chat page.
 - Google OAuth entry point and PKCE callback route (Google provider credentials must be enabled in Supabase Auth).
 - Authenticated friend request, accept/reject, and accepted-friend listing API.
-- Eight private Storage buckets with owner/member-scoped RLS and a validated upload endpoint.
+- Eight private Storage buckets with owner/member-scoped RLS.
+- Browser-direct upload helper for private Storage, avoiding large media uploads through the Vercel function body.
 
 ## Local setup
 
