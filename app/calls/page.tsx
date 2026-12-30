@@ -14,7 +14,9 @@ type Call = {
 };
 
 export default function CallsPage() {
-  const [items, setItems] = useState<Call[]>([]);\n  const [currentUserId, setCurrentUserId] = useState("");\n  const [busyCallId, setBusyCallId] = useState("");
+  const [items, setItems] = useState<Call[]>([]);
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [busyCallId, setBusyCallId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -23,7 +25,8 @@ export default function CallsPage() {
     const response = await fetch("/api/calls/history", { cache: "no-store" });
     const json = await response.json();
     if (!response.ok) throw new Error(json.message || json.error || "Riwayat panggilan tidak dapat dimuat.");
-    setItems(json.data ?? []);\n    setCurrentUserId(json.current_user_id ?? "");
+    setItems(json.data ?? []);
+    setCurrentUserId(json.current_user_id ?? "");
   }, []);
 
   useEffect(() => {
