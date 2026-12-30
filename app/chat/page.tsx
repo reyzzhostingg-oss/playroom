@@ -46,7 +46,8 @@ export default function ChatPage() {
   useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
   useEffect(() => {
     if (!active) { setActiveCall(null); return; }
-    loadMessages(active).catch(e => setError(e.message));\n    loadPolls(active).catch(e => setError(e.message));
+    loadMessages(active).catch(e => setError(e.message));
+    loadPolls(active).catch(e => setError(e.message));
     const refreshCall = () => {
       fetch(`/api/calls?conversation_id=${active}`, { cache: "no-store" })
         .then(async response => {
