@@ -11,6 +11,7 @@ type AdminUser = {
   created_at: string;
   role: string;
   verified: boolean;
+  sanction: { action: string; reason: string; expires_at: string | null; created_at: string } | null;
 };
 
 export default function AdminUsersPage() {
@@ -38,6 +39,25 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => { void loadUsers(""); }, [loadUsers]);
+
+  async function sanctionUser(user: AdminUser, action: "suspend" | "ban" | "unban") {
+    const reason = window.prompt(action === "unban" ? "Alasan membuka blokir akun:" : "Alasan tindakan akun:");
+    if (!reason || reason.trim().length < 3) return;
+    const label = action === "suspend" ? "menangguhkan akun selama 24 jam" : action === "ban" ? "memblokir akun secara permanen" : "membuka blokir akun";
+    if (!window.confirm(`Yakin ${label} @${user.username}?`)) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/sanction`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "suspend" ? { action, reason, durationHours: 24 } : { action, reason })
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.message || json.error || "Tindakan akun gagal.");
+      await loadUsers(query);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[#171717] p-4 text-white sm:p-8">
@@ -73,7 +93,20 @@ export default function AdminUsersPage() {
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-lg border-2 border-black bg-[#B8F34A] px-2 py-1 text-[10px] font-black">{user.role.toUpperCase()}</span>
                 {user.verified && <span className="rounded-lg border-2 border-black bg-[#397BFF] px-2 py-1 text-[10px] font-black text-white">VERIFIED</span>}
+                {user.sanction && <span className="rounded-lg border-2 border-black bg-[#FF5CA8] px-2 py-1 text-[10px] font-black">{user.sanction.action === "ban" ? "BANNED" : "SUSPENDED"}</span>}
               </div>
+              {user.role !== "owner" && (
+                <div className="flex w-full flex-wrap gap-2 border-t-2 border-black/10 pt-3">
+                  {user.sanction ? (
+                    <button onClick={() => void sanctionUser(user, "unban")} className="rounded-lg border-2 border-black bg-[#B8F34A] px-3 py-2 text-xs font-black">Buka Blokir</button>
+                  ) : (
+                    <>
+                      <button onClick={() => void sanctionUser(user, "suspend")} className="rounded-lg border-2 border-black bg-[#FFE14A] px-3 py-2 text-xs font-black">Suspend 24 Jam</button>
+                      <button onClick={() => void sanctionUser(user, "ban")} className="rounded-lg border-2 border-black bg-[#FF5CA8] px-3 py-2 text-xs font-black">Ban Permanen</button>
+                    </>
+                  )}
+                </div>
+              )}
             </article>
           ))}
           {!loading && users.length === 0 && !error && <p className="rounded-xl border-2 border-white/20 p-6 text-center text-sm text-zinc-300">Tidak ada pengguna yang cocok.</p>}
