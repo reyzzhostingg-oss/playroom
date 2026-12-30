@@ -53,6 +53,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "INVALID_CONVERSATION_ID" }, { status: 400 });
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
@@ -61,6 +62,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!parsed.success) {
     return NextResponse.json({ error: "INVALID_INPUT", details: parsed.error.flatten() }, { status: 400 });
   }
+  if (parsed.data.reply_to) {
+    const { data: parent, error: parentError } = await supabase.from("nexus_messages")
+      .select("id").eq("id", parsed.data.reply_to).eq("conversation_id", id).maybeSingle();
+    if (parentError) return NextResponse.json({ error: "REPLY_TARGET_READ_FAILED" }, { status: 403 });
+    if (!parent) return NextResponse.json({ error: "REPLY_TARGET_NOT_IN_CONVERSATION" }, { status: 400 });
+  }
+
   const mediaPath = parsed.data.media_url;
   if (mediaPath) {
     if (!mediaPath.startsWith(`${id}/${user.id}/`)) {
