@@ -1,15 +1,6 @@
 name: Build NEXUS CHAT Android APK
 
 on:
-  push:
-    branches:
-      - nexus-chat-foundation
-    paths:
-      - 'package.json'
-      - 'capacitor.config.ts'
-      - 'android/**'
-      - 'www/**'
-      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
     inputs:
       app_url:
@@ -24,7 +15,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     env:
-      NEXUS_WEB_URL: ${{ github.event.inputs.app_url || vars.NEXUS_WEB_URL || 'https://playroom-eta.vercel.app' }}
+      NEXUS_WEB_URL: ${{ github.event.inputs.app_url }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -43,10 +34,26 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prepare Capacitor web directory
+      - name: Validate deployed NEXUS CHAT URL
+        run: |
+          node --input-type=module <<'NODE'
+          const url = process.env.NEXUS_WEB_URL;
+          if (!url || !url.startsWith('https://')) {
+            throw new Error('NEXUS_WEB_URL must be a deployed HTTPS URL.');
+          }
+          const response = await fetch(url, { redirect: 'follow' });
+          if (!response.ok) throw new Error(`NEXUS_WEB_URL returned HTTP ${response.status}.`);
+          const html = await response.text();
+          if (!html.toLowerCase().includes('nexus chat')) {
+            throw new Error('The deployed URL does not appear to serve NEXUS CHAT.');
+          }
+          console.log(`Verified deployed app: ${response.url}`);
+          NODE
+
+      - name: Prepare Capacitor fallback directory
         run: |
           mkdir -p www
-          printf '%s\n' '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>Launching NEXUS CHAT…</body></html>' > www/index.html
+          printf '%s\\n' '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>NEXUS CHAT connection required. Reopen when the server is online.</body></html>' > www/index.html
 
       - name: Add Android platform
         run: npx cap add android
