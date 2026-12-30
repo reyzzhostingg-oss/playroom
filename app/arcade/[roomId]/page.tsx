@@ -157,6 +157,13 @@ export default function ArcadeRoomPage() {
   const discardTop = state.discard_pile?.[state.discard_pile.length - 1] ?? null;
   const counts = state.hand_counts ?? {};
   const isFinished = room?.status === "finished" || state.phase === "finished";
+  const otherGameStarted = room?.game_key === "chess"
+    ? Boolean(state.fen)
+    : room?.game_key === "ludo"
+      ? Boolean(state.positions && Array.isArray(state.players) && state.awaiting_move !== undefined)
+      : room?.game_key === "snakes_ladders"
+        ? Boolean(state.positions && Array.isArray(state.players) && state.last_action !== undefined)
+        : false;
   const pendingName = players.find(player => player.user_id === state.uno_pending)?.user_id.slice(0,8);
   const lastMove = useMemo(() => {
     const move = state.last_action;
@@ -419,7 +426,7 @@ export default function ArcadeRoomPage() {
 
         {room.game_key !== "uno" && (
           <section className="mt-6 space-y-5">
-            {state.phase !== "playing" && !isFinished && (
+            {!otherGameStarted && !isFinished && (
               <div className="brutal-card bg-white p-5 sm:p-6">
                 <h2 className="text-2xl font-black">Meja {room.game_key.replace("_"," ").toUpperCase()}</h2>
                 <p className="mt-2 text-sm text-zinc-600">
@@ -438,7 +445,7 @@ export default function ArcadeRoomPage() {
               </div>
             )}
 
-            {room.game_key === "chess" && state.phase === "playing" && (
+            {room.game_key === "chess" && otherGameStarted && (
               <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -479,7 +486,7 @@ export default function ArcadeRoomPage() {
               </div>
             )}
 
-            {room.game_key === "ludo" && state.phase === "playing" && (
+            {room.game_key === "ludo" && otherGameStarted && (
               <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">LUDO MATCH</p><h2 className="mt-1 text-3xl font-black">{isFinished ? "Selesai" : isMyLudoTurn ? "Giliranmu" : "Menunggu giliran"}</h2></div>
@@ -525,7 +532,7 @@ export default function ArcadeRoomPage() {
               </div>
             )}
 
-            {room.game_key === "snakes_ladders" && state.phase === "playing" && (
+            {room.game_key === "snakes_ladders" && otherGameStarted && (
               <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">SNAKES & LADDERS</p><h2 className="mt-1 text-3xl font-black">{isFinished ? "Permainan Selesai" : isMySnakeTurn ? "Giliranmu" : "Menunggu pemain lain"}</h2></div>
@@ -558,11 +565,11 @@ export default function ArcadeRoomPage() {
               </div>
             )}
 
-            {state.phase === "playing" && room.game_key === "chess" && players.length !== 2 && (
+            {otherGameStarted && room.game_key === "chess" && players.length !== 2 && (
               <p className="rounded-xl border-2 border-black bg-pink-100 p-3 text-sm font-bold">Catur membutuhkan tepat dua pemain dalam room ini.</p>
             )}
 
-            {state.phase !== "playing" && !isFinished && (
+            {!otherGameStarted && !isFinished && (
               <section className="brutal-card bg-white p-5">
                 <h3 className="text-xl font-black">Pemain di room</h3>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
