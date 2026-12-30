@@ -9,8 +9,7 @@ type Call = {
   started_by: string;
   call_type: "voice" | "video";
   status: "ringing" | "active" | "ended" | "missed" | "declined";
-  started_at: string;
-  ended_at: string | null;
+  created_at: string;
   nexus_conversations: { title: string | null; kind: string } | null;
 };
 
@@ -71,7 +70,7 @@ export default function CallsPage() {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-black">{call.nexus_conversations?.title || (call.nexus_conversations?.kind === "direct" ? "Chat Pribadi" : "Percakapan")}</p>
-                    <p className="mt-1 text-xs text-zinc-500">{call.call_type === "video" ? "Panggilan video" : "Panggilan suara"} · {new Date(call.started_at).toLocaleString("id-ID")}</p>
+                    <p className="mt-1 text-xs text-zinc-500">{call.call_type === "video" ? "Panggilan video" : "Panggilan suara"} · {new Date(call.created_at).toLocaleString("id-ID")}</p>
                     <p className={`mt-1 text-[10px] font-black ${active ? "text-[#7131d1]" : "text-zinc-500"}`}>{statusText(call.status)}</p>
                   </div>
                 </div>
