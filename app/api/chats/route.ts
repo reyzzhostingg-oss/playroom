@@ -6,7 +6,7 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const { data, error } = await supabase.from("nexus_members").select("role,joined_at,nexus_conversations(id,kind,title,description,created_at)").eq("user_id", user.id).order("joined_at", { ascending: false });
+  const { data, error } = await supabase.from("nexus_members").select("role,joined_at,nexus_conversations(id,kind,title,description,created_at,created_by)").eq("user_id", user.id).order("joined_at", { ascending: false });
   if (error) return NextResponse.json({ error: "CHAT_LIST_FAILED", message: error.message }, { status: 500 });
   return NextResponse.json({ data: data ?? [] });
 }
