@@ -87,6 +87,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "MESSAGE_SEND_FAILED", message: error.message }, { status: 403 });
   }
 
+  try {
+    await supabase.functions.invoke("nexus-push-send", {
+      body: { conversation_id: id, message_id: data.id }
+    });
+  } catch {
+    // Push delivery is best-effort; sending the chat message must not fail.
+  }
+
   const message = await withSignedMedia(supabase, data);
   return NextResponse.json({ data: message }, { status: 201 });
 }
