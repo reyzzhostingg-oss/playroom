@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-type Room = { id:string; game_key:string; status:string; creator_username:string|null; creator_display_name:string|null; created_at:string; updated_at:string; max_players:number; is_public:boolean; revision:number; player_count:number };
+type Room = { id:string; created_by:string; game_key:string; status:string; creator_username:string|null; creator_display_name:string|null; created_at:string; updated_at:string; max_players:number; is_public:boolean; revision:number; player_count:number };
 type Tournament = { id:string; name:string; game_key:string; status:string; max_players:number; is_public:boolean; starts_at:string|null; created_at:string; registration_count:number; match_count:number };
 type Payload = { rooms:Room[]; tournaments:Tournament[]; total_rooms:number };
 const games = ["","uno","chess","ludo","snakes_ladders"];
