@@ -33,6 +33,12 @@ a { -webkit-tap-highlight-color: transparent; }
 .nexus-premium a { display:flex; justify-content:space-between; align-items:center; background:#ffe14a; color:#160b2d; text-decoration:none; padding:9px 11px; border-radius:10px; font-size:12px; font-weight:1000; }
 .nexus-main { min-height:100vh; margin-left:224px; }
 .nexus-topbar { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 24px; position:sticky; top:0; z-index:30; background:#0b041beF; border-bottom:1px solid #4f1685; backdrop-filter:blur(16px); }
+
+.nexus-topbar-logo { width:48px; height:48px; flex:0 0 auto; border:1px solid #8627d2; border-radius:13px; box-shadow:0 0 15px #8b1cdb66; }
+.nexus-topbar-wordmark { display:flex; flex-direction:column; color:#fff; font-size:clamp(16px,3vw,22px); font-weight:1000; letter-spacing:-.04em; line-height:1.05; white-space:nowrap; }
+.nexus-topbar-wordmark b { display:inline; color:#c12cff; }
+.nexus-topbar-wordmark small { margin-top:4px; color:#ddd0f3; font-size:10px; font-weight:700; letter-spacing:0; }
+
 .nexus-topbar-title { display:flex; align-items:center; gap:10px; color:#d8c7f5; font-size:11px; letter-spacing:.18em; font-weight:900; }
 .nexus-live-dot { width:8px; height:8px; border-radius:50%; background:#39ef77; box-shadow:0 0 10px #39ef77; }
 .nexus-topbar-actions { display:flex; align-items:center; gap:10px; }
