@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getCallJoinTransition } from "@/lib/call-state";
 
 const actionSchema = z.object({ action: z.enum(["join","end","reject"]) }).strict();
 
@@ -57,17 +58,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 
   if (parsed.data.action === "join") {
-    if (call.status === "ended" || call.status === "missed" || call.status === "rejected") {
+    const transition = getCallJoinTransition(call.status, call.started_by, user.id);
+    if (transition === "already-ended") {
       return NextResponse.json({ error: "CALL_ALREADY_ENDED" }, { status: 409 });
     }
-
-    // The caller's own room entry must not mark the invitation as accepted.
-    // Keep it ringing until a different conversation member joins.
-    if (call.status === "ringing" && call.started_by === user.id) {
+    if (transition === "keep-ringing") {
       return NextResponse.json({ data: { id, status: "ringing" } });
     }
-
-    if (call.status === "ringing") {
+    if (transition === "activate") {
       const { data: updated, error } = await supabase.from("nexus_calls")
         .update({ status: "active" }).eq("id", id).eq("status", "ringing")
         .select("id,status").maybeSingle();
@@ -75,8 +73,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (updated) return NextResponse.json({ data: updated });
       return NextResponse.json({ error: "CALL_ALREADY_HANDLED" }, { status: 409 });
     }
-
-    return NextResponse.json({ data: { id, status: call.status } });
+    return NextResponse.json({ data: { id, status: "active" } });
   }
 
   if (call.status === "ended") return NextResponse.json({ data: { id, status: "ended" } });
