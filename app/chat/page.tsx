@@ -1,10 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string } | null };
-type Message = { id: string; sender_id: string; body: string; created_at: string };
+type Message = { id: string; sender_id: string; body: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
@@ -21,6 +21,10 @@ export default function ChatPage() {
   const [pollBusy, setPollBusy] = useState(false);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [body, setBody] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [recording, setRecording] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,9 +84,8 @@ export default function ChatPage() {
     refreshCall();
     const supabase = createClient();
     const channel = supabase.channel(`chat:${active}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexus_messages", filter: `conversation_id=eq.${active}` }, payload => {
-        const row = payload.new as Message;
-        setMessages(current => current.some(item => item.id === row.id) ? current : [...current, row]);
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexus_messages", filter: `conversation_id=eq.${active}` }, () => {
+        void loadMessages(active).catch(e => setError(e.message));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
@@ -100,16 +103,81 @@ export default function ChatPage() {
     finally { setBusy(false); }
   }
   async function sendMessage(event: React.FormEvent) {
-    event.preventDefault(); if (!active || !body.trim()) return;
+    event.preventDefault();
+    if (!active || (!body.trim() && !attachment)) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch(`/api/chats/${active}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
+      let media: { media_url?: string; media_name?: string; media_type?: string } = {};
+      if (attachment) {
+        const form = new FormData();
+        form.append("file", attachment);
+        form.append("bucket", "chat-media");
+        form.append("conversation_id", active);
+        const uploadResponse = await fetch("/api/storage/upload", { method: "POST", body: form });
+        const uploadJson = await uploadResponse.json();
+        if (!uploadResponse.ok) throw new Error(uploadJson.message || uploadJson.error || "Media gagal diunggah.");
+        media = {
+          media_url: uploadJson.data.path,
+          media_name: attachment.name,
+          media_type: attachment.type.split(";")[0]
+        };
+      }
+
+      const response = await fetch(`/api/chats/${active}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: body.trim(), ...media })
+      });
       const json = await response.json();
-      if (!response.ok) throw new Error(json.message || "Pesan gagal dikirim.");
+      if (!response.ok) throw new Error(json.message || json.error || "Pesan gagal dikirim.");
       setMessages(current => current.some(item => item.id === json.data.id) ? current : [...current, json.data]);
       setBody("");
-    } catch (e) { setError(e instanceof Error ? e.message : "Terjadi kesalahan."); }
-    finally { setBusy(false); }
+      setAttachment(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleVoiceRecording() {
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Perekam suara tidak didukung browser ini. Pilih file audio sebagai gantinya.");
+      return;
+    }
+
+    setError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+      const mimeType = preferred.find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        recorderRef.current = null;
+        setRecording(false);
+        const rawType = recorder.mimeType || "audio/webm";
+        const safeType = rawType.split(";")[0];
+        const blob = new Blob(chunks, { type: safeType });
+        if (blob.size > 0) {
+          const ext = safeType === "audio/ogg" ? "ogg" : safeType === "audio/mp4" ? "m4a" : "webm";
+          setAttachment(new File([blob], `nexus-voice-${Date.now()}.${ext}`, { type: safeType }));
+        }
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setRecording(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Izin mikrofon tidak tersedia.");
+    }
   }
   async function createPoll(event: React.FormEvent) {
     event.preventDefault();
@@ -227,9 +295,27 @@ export default function ChatPage() {
             {!polls.length && <p className="text-xs text-zinc-500">Belum ada polling di chat ini.</p>}
           </div>
         </section>
-        <div className="flex-1 space-y-3 overflow-y-auto py-4">{messages.map(message => <article key={message.id} className="max-w-[85%] rounded-2xl border-2 border-black bg-[#f0e9ff] p-3"><p className="whitespace-pre-wrap break-words text-sm">{message.body}</p><time className="mt-1 block text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time></article>)}{!messages.length && <p className="py-12 text-center text-sm text-zinc-500">Belum ada pesan. Mulai percakapan.</p>}</div>
+        <div className="flex-1 space-y-3 overflow-y-auto py-4">
+          {messages.map(message => <article key={message.id} className="max-w-[90%] rounded-2xl border-2 border-black bg-[#f0e9ff] p-3">
+            {message.body && <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>}
+            {message.media_url && message.media_type?.startsWith("image/") && <img src={message.media_url} alt={message.media_name || "Gambar kiriman"} className="mt-2 max-h-72 max-w-full rounded-xl border-2 border-black object-contain" />}
+            {message.media_url && message.media_type?.startsWith("video/") && <video src={message.media_url} controls playsInline className="mt-2 max-h-72 w-full rounded-xl border-2 border-black" />}
+            {message.media_url && message.media_type?.startsWith("audio/") && <div className="mt-2 rounded-xl border-2 border-black bg-white p-3"><p className="mb-2 text-xs font-black">🎙️ {message.media_name || "Voice note"}</p><audio src={message.media_url} controls className="w-full" /></div>}
+            {message.media_url && !message.media_type?.startsWith("image/") && !message.media_type?.startsWith("video/") && !message.media_type?.startsWith("audio/") && <a href={message.media_url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 rounded-xl border-2 border-black bg-white p-3 text-sm font-bold underline">📎 {message.media_name || "Buka lampiran"}</a>}
+            <time className="mt-2 block text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>
+          </article>)}
+          {!messages.length && <p className="py-12 text-center text-sm text-zinc-500">Belum ada pesan. Mulai percakapan.</p>}
+        </div>
         {error && <p role="alert" className="mb-3 rounded-lg bg-pink-100 p-2 text-sm">{error}</p>}
-        <form onSubmit={sendMessage} className="flex gap-2"><input className="field min-w-0" value={body} onChange={e => setBody(e.target.value)} placeholder="Tulis pesan..." maxLength={4000}/><button className="brutal-button bg-[#9747FF] text-white" disabled={busy || !body.trim() || !active}>Kirim ↗</button></form>
+        {attachment && <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFE14A] p-3 text-xs font-bold"><span className="min-w-0 truncate">📎 {attachment.name}</span><button type="button" onClick={() => { setAttachment(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} className="rounded-lg border-2 border-black bg-white px-2 py-1 font-black">Hapus</button></div>}
+        <form onSubmit={sendMessage} className="flex flex-wrap items-center gap-2">
+          <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/wav,application/pdf,text/plain" className="hidden"
+            onChange={event => { const file = event.target.files?.[0] ?? null; if (file && file.size > 50 * 1024 * 1024) { setError("Ukuran file maksimal 50 MB."); event.target.value = ""; return; } setAttachment(file); }} />
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={!active || busy || recording} className="rounded-xl border-2 border-black bg-white px-3 py-3 text-xs font-black disabled:opacity-40">＋ File</button>
+          <button type="button" onClick={toggleVoiceRecording} disabled={!active || busy} className={`rounded-xl border-2 border-black px-3 py-3 text-xs font-black disabled:opacity-40 ${recording ? "bg-[#FF5CA8]" : "bg-[#FFE14A]"}`}>{recording ? "■ Stop rekam" : "🎙 Rekam"}</button>
+          <input className="field min-w-0 flex-1" value={body} onChange={e => setBody(e.target.value)} placeholder="Tulis pesan..." maxLength={4000}/>
+          <button className="brutal-button bg-[#9747FF] text-white" disabled={busy || (!body.trim() && !attachment) || !active}>{busy ? "Mengirim..." : "Kirim ↗"}</button>
+        </form>
       </section>
     </div>
   </div></main>;
