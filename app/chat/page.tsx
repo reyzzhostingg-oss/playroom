@@ -9,10 +9,12 @@ type Message = { id: string; sender_id: string; body: string | null; reply_to: s
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
+type ChatListMeta = { title: string; streak: number };
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🎉", "🔥"] as const;
 export default function ChatPage() {
   const router = useRouter();
   const [chats, setChats] = useState<Chat[]>([]);
+  const [chatListMeta, setChatListMeta] = useState<Record<string, ChatListMeta>>({});
   const [members, setMembers] = useState<Member[]>([]);
   const [inviteUsername, setInviteUsername] = useState("");
   const [memberBusy, setMemberBusy] = useState(false);
@@ -41,7 +43,27 @@ export default function ChatPage() {
     const response = await fetch("/api/chats", { cache: "no-store" });
     const json = await response.json();
     if (!response.ok) throw new Error(json.message || "Tidak dapat memuat chat.");
-    setChats(json.data ?? []);
+    const nextChats = (json.data ?? []) as Chat[];
+    setChats(nextChats);
+    const nextMeta = await Promise.all(nextChats.filter(item => item.nexus_conversations).map(async item => {
+      const conversation = item.nexus_conversations!;
+      const [memberResponse, streakResponse] = await Promise.all([
+        fetch(`/api/chats/${conversation.id}/members`, { cache: "no-store" }).catch(() => null),
+        fetch(`/api/chats/${conversation.id}/streak`, { cache: "no-store" }).catch(() => null)
+      ]);
+      const memberJson = memberResponse?.ok ? await memberResponse.json().catch(() => ({})) : {};
+      const streakJson = streakResponse?.ok ? await streakResponse.json().catch(() => ({})) : {};
+      const otherMember = (memberJson.data as Member[] | undefined)?.find(member => !member.is_me)?.profile;
+      const title = conversation.title ||
+        (conversation.kind === "direct"
+          ? otherMember?.display_name || otherMember?.username || "Percakapan pribadi"
+          : conversation.kind === "channel" ? "Channel Nexus" : "Grup Nexus");
+      return [conversation.id, {
+        title,
+        streak: Math.max(0, Number(streakJson.data?.current_count ?? 0))
+      }] as const;
+    }));
+    setChatListMeta(Object.fromEntries(nextMeta));
     const requested = new URLSearchParams(window.location.search).get("conversation_id");
     const requestedExists = requested && json.data?.some((item: Chat) => item.nexus_conversations?.id === requested);
     if (requestedExists) setActive(requested);
@@ -306,7 +328,23 @@ export default function ChatPage() {
     <div className="grid min-h-[70vh] gap-5 md:grid-cols-[280px_1fr]">
       <aside className="brutal-card bg-white p-4"><h1 className="text-xl font-black">Ruang chat</h1>
         <form onSubmit={createChat} className="my-4 grid gap-2"><input className="field min-w-0" value={title} onChange={e => setTitle(e.target.value)} placeholder="Nama ruang" required maxLength={80}/><div className="flex gap-2"><select value={newChatKind} onChange={e => setNewChatKind(e.target.value as "group" | "channel")} className="field min-w-0 flex-1"><option value="group">Grup</option><option value="channel">Channel</option></select><button className="brutal-button bg-[#FFE14A] px-4" disabled={busy}>Buat +</button></div></form>
-        <div className="space-y-2">{chats.map(chat => chat.nexus_conversations && <button key={chat.nexus_conversations.id} onClick={() => setActive(chat.nexus_conversations!.id)} className={`w-full rounded-xl border-2 border-black p-3 text-left text-sm font-bold ${active === chat.nexus_conversations.id ? "bg-[#B8F34A]" : "bg-white"}`}>{chat.nexus_conversations.title || "Percakapan"}</button>)}</div>
+        <div className="space-y-2">{chats.map(chat => {
+          const conversation = chat.nexus_conversations;
+          if (!conversation) return null;
+          const meta = chatListMeta[conversation.id];
+          const selected = active === conversation.id;
+          return <button key={conversation.id} onClick={() => setActive(conversation.id)}
+            className={`flex w-full items-center gap-3 rounded-xl border border-violet-500/50 p-3 text-left text-sm font-bold transition ${selected ? "bg-violet-900/80 shadow-[0_0_14px_rgba(151,71,255,0.25)]" : "bg-[#100820] hover:bg-violet-950/60"}`}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-violet-500/60 bg-gradient-to-br from-[#4b168d] to-[#101c4d] text-lg text-white">
+              {conversation.kind === "channel" ? "📢" : conversation.kind === "group" ? "👥" : "💬"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-white">{meta?.title || conversation.title || (conversation.kind === "direct" ? "Percakapan pribadi" : conversation.kind === "channel" ? "Channel Nexus" : "Grup Nexus")}</span>
+              <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-violet-300">{conversation.kind === "direct" ? "Chat pribadi" : conversation.kind === "channel" ? "Channel" : "Grup"}</span>
+            </span>
+            {meta?.streak ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-orange-400/40 bg-orange-950/70 px-2 py-1 text-xs font-black text-orange-300" title={`Streak ${meta.streak} hari`}><span aria-hidden="true">🔥</span>{meta.streak}</span> : null}
+          </button>;
+        })}</div>
       </aside>
       <section className="brutal-card flex min-h-[65vh] flex-col bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-3">
           <span className="font-black">Pesan</span>
@@ -352,7 +390,7 @@ export default function ChatPage() {
         <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FF5CA8] p-4">
           <div><p className="text-xs font-black tracking-widest">CHAT STREAK</p><p className="mt-1 text-sm font-black">🔥 {streak?.current_count ?? 0} hari beruntun</p></div>
           <div className="text-right"><p className="text-[10px] font-black tracking-widest">REKOR TERBAIK</p><p className="mt-1 text-lg font-black">{streak?.best_count ?? 0} hari</p></div>
-          <p className="w-full text-[10px] font-semibold">Streak bertambah jika dua anggota chat pribadi saling mengirim pesan pada hari yang sama.</p>
+          <p className="w-full text-[10px] font-semibold">Streak ruang bertambah saat minimal dua anggota berbeda saling aktif pada hari yang sama.</p>
         </section>
         <section className="mt-4 rounded-2xl border-2 border-black bg-[#f7f7f4] p-3">
           <div className="flex items-center justify-between gap-3">
