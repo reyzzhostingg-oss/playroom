@@ -24,6 +24,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [userId, setUserId] = useState("");
+  const [sqlCopied, setSqlCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -100,7 +101,24 @@ export default function AdminPage() {
         {error && <div role="alert" className="mt-5 rounded-xl border-2 border-black bg-pink-100 p-4 text-sm font-bold">
           <p>{error}</p>
           {userId && <p className="mt-2 break-all text-xs">ID akun saat ini: {userId}</p>}
-          {error.includes("belum diberi role") && <p className="mt-2 text-xs font-medium">Pemilik proyek perlu menetapkan role owner melalui Supabase SQL Editor untuk akun yang benar. Jangan memberi role ini kepada pengguna yang tidak dipercaya.</p>}
+          {error.includes("belum diberi role") && userId && (
+            <div className="mt-3 rounded-xl border-2 border-black bg-white p-3 text-black">
+              <p className="text-sm font-black">Tetapkan akun ini sebagai Owner</p>
+              <p className="mt-1 text-xs font-medium">Salin SQL berikut, lalu jalankan secara manual di Supabase Dashboard → SQL Editor. Pastikan ID akun ini benar-benar milik pemilik proyek.</p>
+              <pre className="mt-3 overflow-x-auto rounded-lg border-2 border-black bg-zinc-100 p-3 text-[10px] leading-5">{`insert into public.nexus_user_roles (user_id, role, permissions)
+values ('${userId}', 'owner', '{}'::jsonb)
+on conflict (user_id) do update
+set role = 'owner', permissions = '{}'::jsonb, updated_at = now();`}</pre>
+              <button type="button" onClick={() => {
+                const sql = `insert into public.nexus_user_roles (user_id, role, permissions)
+values ('${userId}', 'owner', '{}'::jsonb)
+on conflict (user_id) do update
+set role = 'owner', permissions = '{}'::jsonb, updated_at = now();`;
+                navigator.clipboard.writeText(sql).then(() => setSqlCopied(true)).catch(() => setError("Tidak dapat menyalin SQL. Salin teks di atas secara manual."));
+              }} className="mt-3 rounded-lg border-2 border-black bg-[#FFE14A] px-4 py-2 text-xs font-black">{sqlCopied ? "SQL Tersalin" : "Salin SQL Owner"}</button>
+              <p className="mt-2 text-[10px] font-medium text-zinc-600">Jangan jalankan untuk akun lain atau pengguna yang tidak dipercaya. Perubahan hanya berlaku setelah SQL dijalankan manual.</p>
+            </div>
+          )}
         </div>}
         {notice && <p role="status" className="mt-5 rounded-xl border-2 border-black bg-[#B8F34A] p-3 text-sm font-black">{notice}</p>}
 
