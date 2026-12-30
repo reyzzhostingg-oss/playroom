@@ -174,7 +174,7 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-violet-200">HAI, SELAMAT DATANG 👋</p>
             <h2 className="mt-1 truncate text-2xl font-black text-white sm:text-3xl">{name}</h2>
-            <p className="mt-1 text-sm font-semibold text-violet-200">Level {progress?.level ?? "—"} <span className="text-violet-400">·</span> {(progress?.xp ?? 0).toLocaleString("id-ID")} / {((progress?.level ?? 1) * 100).toLocaleString("id-ID")} XP</p>
+            <p className="mt-1 text-sm font-semibold text-violet-200">Level {progress?.level ?? "—"} <span className="text-violet-400">·</span> {(progress?.xp ?? 0).toLocaleString("id-ID")} total XP</p>
             <div className="mt-3 h-3 max-w-md overflow-hidden rounded-full border border-violet-400/50 bg-[#05020d]">
               <div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-blue-500 shadow-[0_0_12px_rgba(168,85,247,0.8)]" style={{ width: progressPercent + "%" }} />
             </div>
