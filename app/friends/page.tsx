@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 type Profile={id:string;username:string;display_name:string;avatar_url:string|null;bio:string};
 type FriendRequest={id:string;sender_id:string;receiver_id:string;status:string;created_at:string;direction:"incoming"|"outgoing";other_profile:Profile|null};
 export default function FriendsPage(){
+ const router = useRouter();
+ const [opening,setOpening] = useState("");
  const [friends,setFriends]=useState<Profile[]>([]);const [requests,setRequests]=useState<FriendRequest[]>([]);const [username,setUsername]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");const [error,setError]=useState("");
  const refresh=useCallback(async()=>{const res=await fetch("/api/friends",{cache:"no-store"});const json=await res.json();if(!res.ok)throw new Error(json.message||json.error||"Gagal memuat teman.");setFriends(json.friends||[]);setRequests(json.requests||[]);},[]);
  useEffect(()=>{refresh().catch(e=>setError(e.message));},[refresh]);
