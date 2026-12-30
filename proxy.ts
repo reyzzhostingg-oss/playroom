@@ -30,7 +30,16 @@ export async function proxy(request: NextRequest) {
 
   const { data, error } = await supabase.rpc("nexus_maintenance_status");
   response.headers.set("Cache-Control", "private, no-store");
-  if (error || !data || !data.enabled || data.is_admin) return response;
+  if (error || !data || !data.enabled) return response;
+
+  const { data: { user } } = await supabase.auth.getUser();
+  let isAdmin = false;
+  if (user) {
+    const { data: roleRow } = await supabase.from("nexus_user_roles")
+      .select("role").eq("user_id", user.id).maybeSingle();
+    isAdmin = ["owner", "super_admin", "admin"].includes(roleRow?.role ?? "");
+  }
+  if (isAdmin) return response;
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({
