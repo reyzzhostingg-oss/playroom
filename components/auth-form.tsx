@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound, UserRoundPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "register";
@@ -12,13 +13,28 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError(""); setNotice("");
+    setError("");
+    setNotice("");
+    if (mode === "register" && password !== passwordConfirm) {
+      setError("Konfirmasi password belum sama.");
+      return;
+    }
+    if (mode === "register" && !agreed) {
+      setError("Setujui Syarat & Ketentuan dan Kebijakan Privasi terlebih dahulu.");
+      return;
+    }
+
+    setBusy(true);
     try {
       const supabase = createClient();
       if (mode === "register") {
@@ -83,45 +99,85 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="nexus-auth-form">
       {mode === "register" && (
-        <label className="field-label">Username
-          <input className="field" value={username} onChange={event => setUsername(event.target.value)}
-            minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" required placeholder="username_kamu" autoComplete="username" />
+        <label className="nexus-auth-field">
+          <UserRound size={23} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="nexus-auth-field-label">Username</span>
+            <input className="nexus-auth-input" value={username} onChange={event => setUsername(event.target.value)}
+              minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" required placeholder="Pilih username unik untuk kamu"
+              autoComplete="username" />
+          </span>
         </label>
       )}
-      <label className="field-label">Email
-        <input className="field" type="email" value={email} onChange={event => setEmail(event.target.value)}
-          required placeholder="nama@email.com" autoComplete="email" />
+      <label className="nexus-auth-field">
+        <Mail size={23} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="nexus-auth-field-label">Email</span>
+          <input className="nexus-auth-input" type="email" value={email} onChange={event => setEmail(event.target.value)}
+            required placeholder="Gunakan email yang aktif" autoComplete="email" />
+        </span>
       </label>
-      <label className="field-label">Password
-        <input className="field" type="password" value={password} onChange={event => setPassword(event.target.value)}
-          minLength={8} required placeholder="Minimal 8 karakter"
-          autoComplete={mode === "login" ? "current-password" : "new-password"} />
+      <label className="nexus-auth-field">
+        <LockKeyhole size={23} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="nexus-auth-field-label">Password</span>
+          <input className="nexus-auth-input" type={showPassword ? "text" : "password"} value={password}
+            onChange={event => setPassword(event.target.value)} minLength={8} required
+            placeholder="Minimal 8 karakter"
+            autoComplete={mode === "login" ? "current-password" : "new-password"} />
+        </span>
+        <button type="button" className="nexus-auth-eye" onClick={() => setShowPassword(value => !value)}
+          aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}>
+          {showPassword ? <EyeOff size={21} /> : <Eye size={21} />}
+        </button>
       </label>
+      {mode === "register" && (
+        <label className="nexus-auth-field">
+          <LockKeyhole size={23} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="nexus-auth-field-label">Konfirmasi Password</span>
+            <input className="nexus-auth-input" type={showConfirm ? "text" : "password"} value={passwordConfirm}
+              onChange={event => setPasswordConfirm(event.target.value)} minLength={8} required
+              placeholder="Masukkan kembali password" autoComplete="new-password" />
+          </span>
+          <button type="button" className="nexus-auth-eye" onClick={() => setShowConfirm(value => !value)}
+            aria-label={showConfirm ? "Sembunyikan konfirmasi password" : "Tampilkan konfirmasi password"}>
+            {showConfirm ? <EyeOff size={21} /> : <Eye size={21} />}
+          </button>
+        </label>
+      )}
+      {mode === "register" && (
+        <label className="nexus-auth-consent">
+          <input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} required />
+          <span>Saya setuju dengan <Link href="/terms">Syarat &amp; Ketentuan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.</span>
+        </label>
+      )}
       {mode === "login" && (
         <div className="text-right">
-          <button type="button" onClick={sendPasswordReset} disabled={busy}
-            className="text-xs font-extrabold text-[#7131d1] underline disabled:opacity-40">
+          <button type="button" onClick={sendPasswordReset} disabled={busy} className="nexus-auth-link">
             Lupa password? Kirim tautan reset
           </button>
         </div>
       )}
-      {error && <p role="alert" className="rounded-xl border-2 border-black bg-pink-100 p-3 text-sm font-semibold">{error}</p>}
-      {notice && <p role="status" className="rounded-xl border-2 border-black bg-lime-100 p-3 text-sm font-semibold">{notice}</p>}
-      <button className="brutal-button w-full bg-[#9747FF] text-white" disabled={busy}>
-        {busy ? "Memproses..." : mode === "login" ? "Masuk ke Nexus →" : "Buat akun Nexus →"}
+      {error && <p role="alert" className="nexus-auth-alert">{error}</p>}
+      {notice && <p role="status" className="nexus-auth-notice">{notice}</p>}
+      <button className="nexus-auth-primary" disabled={busy}>
+        {busy ? "Memproses..." : mode === "login" ? "Masuk Sekarang" : "Daftar Sekarang"}
+        <span aria-hidden="true">›</span>
+        {mode === "register" ? <UserRoundPlus size={20} aria-hidden="true" /> : null}
       </button>
-      <div className="flex items-center gap-3 text-xs font-bold text-zinc-400">
-        <span className="h-px flex-1 bg-zinc-200" /><span>ATAU</span><span className="h-px flex-1 bg-zinc-200" />
-      </div>
-      <button type="button" onClick={googleSignIn} disabled={busy} className="brutal-button w-full bg-white text-black">
-        G Lanjutkan dengan Google
+      <div className="nexus-auth-divider"><span>atau</span></div>
+      <button type="button" onClick={googleSignIn} disabled={busy} className="nexus-auth-google">
+        <span className="nexus-google-g" aria-hidden="true">G</span>
+        {mode === "login" ? "Masuk dengan Google" : "Daftar dengan Google"}
+        <span className="ml-auto text-xl" aria-hidden="true">›</span>
       </button>
-      <p className="text-center text-sm text-zinc-600">
+      <p className="nexus-auth-switch">
         {mode === "login" ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
-        <Link className="font-extrabold text-[#7131d1] underline" href={mode === "login" ? "/register" : "/login"}>
-          {mode === "login" ? "Daftar" : "Masuk"}
+        <Link href={mode === "login" ? "/register" : "/login"}>
+          {mode === "login" ? "Daftar di sini" : "Masuk di sini"}
         </Link>
       </p>
     </form>
