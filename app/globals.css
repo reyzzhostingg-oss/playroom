@@ -41,6 +41,12 @@ a { -webkit-tap-highlight-color: transparent; }
 .wallet-coin { color:#ffe14a; font-size:20px; }
 .nexus-icon-button { width:42px; padding:0; }
 .nexus-mobile-nav { display:none; }
+
+.nexus-notification-button { position:relative; }
+.nexus-notification-count { position:absolute; top:-6px; right:-6px; display:grid; min-width:19px; height:19px; place-items:center; padding:0 4px; border:1px solid #ff9abf; border-radius:99px; background:#e11d65; color:#fff; font-size:10px; font-weight:1000; box-shadow:0 0 11px #e11d6577; }
+.nexus-mobile-menu { position:fixed; z-index:55; inset:0; display:flex; justify-content:flex-end; padding:68px 12px 90px; background:#05020dcc; backdrop-filter:blur(7px); }
+.nexus-mobile-menu-panel { width:min(100%,410px); height:max-content; max-height:100%; overflow:auto; padding:15px; border:1px solid #7621c8; border-radius:22px; background:linear-gradient(145deg,#1b0b33,#080414); box-shadow:0 15px 55px #000b,0 0 25px #8717dc33; }
+
 .nexus-mobile-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#b9a5d4; text-decoration:none; font-size:9px; font-weight:900; }
 .nexus-mobile-link.active { color:#e879f9; }
 .nexus-mobile-link.active svg { filter:drop-shadow(0 0 7px #c026d3); }
