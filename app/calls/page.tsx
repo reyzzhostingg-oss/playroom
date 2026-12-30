@@ -8,13 +8,13 @@ type Call = {
   conversation_id: string;
   started_by: string;
   call_type: "voice" | "video";
-  status: "ringing" | "active" | "ended" | "missed" | "declined";
+  status: "ringing" | "active" | "ended" | "missed" | "rejected";
   created_at: string;
   nexus_conversations: { title: string | null; kind: string } | null;
 };
 
 export default function CallsPage() {
-  const [items, setItems] = useState<Call[]>([]);
+  const [items, setItems] = useState<Call[]>([]);\n  const [currentUserId, setCurrentUserId] = useState("");\n  const [busyCallId, setBusyCallId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -23,7 +23,7 @@ export default function CallsPage() {
     const response = await fetch("/api/calls/history", { cache: "no-store" });
     const json = await response.json();
     if (!response.ok) throw new Error(json.message || json.error || "Riwayat panggilan tidak dapat dimuat.");
-    setItems(json.data ?? []);
+    setItems(json.data ?? []);\n    setCurrentUserId(json.current_user_id ?? "");
   }, []);
 
   useEffect(() => {
@@ -31,12 +31,31 @@ export default function CallsPage() {
       .finally(() => setLoading(false));
   }, [refresh]);
 
+  const rejectCall = async (callId: string) => {
+    setBusyCallId(callId);
+    setError("");
+    try {
+      const response = await fetch(`/api/calls/${callId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject" })
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.message || json.error || "Panggilan gagal ditolak.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Panggilan gagal ditolak.");
+    } finally {
+      setBusyCallId("");
+    }
+  };
+
   const statusText = (status: Call["status"]) => ({
     ringing: "Memanggil",
     active: "Sedang berlangsung",
     ended: "Selesai",
     missed: "Tidak terjawab",
-    declined: "Ditolak"
+    rejected: "Ditolak"
   }[status] ?? status.toUpperCase());
 
   return (
@@ -74,7 +93,12 @@ export default function CallsPage() {
                     <p className={`mt-1 text-[10px] font-black ${active ? "text-[#7131d1]" : "text-zinc-500"}`}>{statusText(call.status)}</p>
                   </div>
                 </div>
-                {active && <Link href={`/calls/${call.id}`} className="rounded-xl border-2 border-black bg-[#FFE14A] px-4 py-3 text-xs font-black shadow-[3px_3px_0_0_#171717]">Buka Panggilan</Link>}
+                {active && call.status === "ringing" && call.started_by !== currentUserId ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => rejectCall(call.id)} disabled={busyCallId === call.id} className="rounded-xl border-2 border-black bg-white px-4 py-3 text-xs font-black disabled:opacity-50">{busyCallId === call.id ? "Memproses..." : "Tolak"}</button>
+                    <Link href={`/calls/${call.id}`} className="rounded-xl border-2 border-black bg-[#B8F34A] px-4 py-3 text-xs font-black shadow-[3px_3px_0_0_#171717]">Terima</Link>
+                  </div>
+                ) : active ? <Link href={`/calls/${call.id}`} className="rounded-xl border-2 border-black bg-[#FFE14A] px-4 py-3 text-xs font-black shadow-[3px_3px_0_0_#171717]">Buka Panggilan</Link> : null}
               </article>
             );
           })}
