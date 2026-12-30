@@ -16,6 +16,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .eq("id", id).maybeSingle();
   if (error) return NextResponse.json({ error: "CALL_READ_FAILED", message: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: "CALL_NOT_FOUND" }, { status: 404 });
+  const { data: membership } = await supabase.from("nexus_members").select("conversation_id")
+    .eq("conversation_id", data.conversation_id).eq("user_id", user.id).maybeSingle();
+  if (!membership) return NextResponse.json({ error: "CALL_ACCESS_DENIED" }, { status: 403 });
   return NextResponse.json({ data, current_user_id: user.id });
 }
 
@@ -30,9 +33,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { data: call, error: readError } = await supabase.from("nexus_calls")
-    .select("id,status,started_by").eq("id", id).maybeSingle();
+    .select("id,conversation_id,status,started_by").eq("id", id).maybeSingle();
   if (readError) return NextResponse.json({ error: "CALL_READ_FAILED", message: readError.message }, { status: 500 });
   if (!call) return NextResponse.json({ error: "CALL_NOT_FOUND" }, { status: 404 });
+  const { data: membership } = await supabase.from("nexus_members").select("conversation_id")
+    .eq("conversation_id", call.conversation_id).eq("user_id", user.id).maybeSingle();
+  if (!membership) return NextResponse.json({ error: "CALL_ACCESS_DENIED" }, { status: 403 });
 
   if (parsed.data.action === "reject") {
     if (call.started_by === user.id) {
