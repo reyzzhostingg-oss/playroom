@@ -179,7 +179,7 @@ export default function CallRoomPage() {
         setStatus("Menunggu peserta lain...");
         supabase = createClient();
         channel = supabase.channel(`nexus-call:${callId}`, {
-          config: { broadcast: { self: false }, presence: { key: currentUserId } }
+          config: { private: true, broadcast: { self: false }, presence: { key: currentUserId } }
         });
 
         channel
