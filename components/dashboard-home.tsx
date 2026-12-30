@@ -140,7 +140,8 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
           title,
           preview: latest?.sender_id === nextProfile?.id ? "Kamu: " + preview : preview,
           time: latest?.created_at ? formatTime(latest.created_at) : "",
-          streak: streakResult?.data?.current_count ?? 0
+          streak: streakResult?.data?.current_count ?? 0,
+          avatarUrl: otherMember?.avatar_url ?? null
         } satisfies ChatCard;
       }));
       if (active) {
