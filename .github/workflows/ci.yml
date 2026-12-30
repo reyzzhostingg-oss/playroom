@@ -1,7 +1,7 @@
 name: NEXUS CHAT CI
 on:
   push:
-    branches: [nexus-chat-foundation]
+    branches: [main, nexus-chat-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -95,6 +95,14 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Validate release configuration
         run: test -n "$NEXUS_WEB_URL"
+      - name: Validate public production URL
+        run: |
+          case "$NEXUS_WEB_URL" in
+            https://*) ;;
+            *) echo "NEXUS_WEB_URL must be a public HTTPS URL"; exit 1 ;;
+          esac
+          curl --fail --location --silent --show-error --max-time 30 "$NEXUS_WEB_URL/login" -o /tmp/nexus-login.html
+          test -s /tmp/nexus-login.html
       - name: Prepare Capacitor web directory
         run: |
           mkdir -p www
@@ -108,6 +116,10 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
+      - name: Verify APK artifact
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          file android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
