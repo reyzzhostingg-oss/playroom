@@ -43,5 +43,12 @@ export async function POST(request: Request) {
   }).select("id,conversation_id,started_by,call_type,status,started_at,ended_at").single();
 
   if (error) return NextResponse.json({ error: "CALL_CREATE_FAILED", message: error.message }, { status: 400 });
+  try {
+    await supabase.functions.invoke("nexus-push-send", {
+      body: { conversation_id: data.conversation_id, call_id: data.id }
+    });
+  } catch {
+    // Inbox notification is handled by a database trigger; push delivery is best-effort.
+  }
   return NextResponse.json({ data }, { status: 201 });
 }
