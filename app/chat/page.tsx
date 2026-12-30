@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string; created_by: string } | null };
 type Member = { user_id: string; role: string; joined_at: string; profile: { id: string; username: string; display_name: string; avatar_url: string | null } | null; is_me: boolean };
-type Message = { id: string; sender_id: string; body: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null };
+type Message = { id: string; sender_id: string; body: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null; is_automated: boolean };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
@@ -383,7 +383,7 @@ export default function ChatPage() {
             {message.media_url && message.media_type?.startsWith("video/") && <video src={message.media_url} controls playsInline className="mt-2 max-h-72 w-full rounded-xl border-2 border-black" />}
             {message.media_url && message.media_type?.startsWith("audio/") && <div className="mt-2 rounded-xl border-2 border-black bg-white p-3"><p className="mb-2 text-xs font-black">🎙️ {message.media_name || "Voice note"}</p><audio src={message.media_url} controls className="w-full" /></div>}
             {message.media_url && !message.media_type?.startsWith("image/") && !message.media_type?.startsWith("video/") && !message.media_type?.startsWith("audio/") && <a href={message.media_url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 rounded-xl border-2 border-black bg-white p-3 text-sm font-bold underline">📎 {message.media_name || "Buka lampiran"}</a>}
-            <time className="mt-2 block text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><time className="text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>{message.is_automated && <span className="rounded border border-black/40 bg-[#FFE14A] px-2 py-0.5 text-[9px] font-black">AUTO-REPLY</span>}</div>
           </article>)}
           {!messages.length && <p className="py-12 text-center text-sm text-zinc-500">Belum ada pesan. Mulai percakapan.</p>}
         </div>
