@@ -37,6 +37,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .select("role").eq("user_id", id).maybeSingle();
   if (targetRoleError) return NextResponse.json({ error: "TARGET_ROLE_LOOKUP_FAILED" }, { status: 500 });
   if (targetRole?.role === "owner") return NextResponse.json({ error: "OWNER_ACCOUNT_PROTECTED" }, { status: 403 });
+  if (targetRole?.role === "super_admin" && actorRole.role !== "owner") {
+    return NextResponse.json({ error: "OWNER_REQUIRED_FOR_SUPER_ADMIN_SANCTION" }, { status: 403 });
+  }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
