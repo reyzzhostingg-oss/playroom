@@ -51,6 +51,7 @@ export default function CallRoomPage() {
   const [cameraOff, setCameraOff] = useState(false);
   const [busy, setBusy] = useState(false);
   const localVideoRef = useRef<HTMLVideoElement>(null);
+  const iceServersRef = useRef<RTCIceServer[]>([{ urls: "stun:stun.l.google.com:19302" }]);
 
   useEffect(() => {
     let stopped = false;
@@ -73,7 +74,7 @@ export default function CallRoomPage() {
       if (!stream) throw new Error("Media lokal belum siap.");
 
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+        iceServers: iceServersRef.current
       });
       peers.set(remoteId, pc);
       stream.getTracks().forEach(track => pc.addTrack(track, stream as MediaStream));
@@ -163,6 +164,16 @@ export default function CallRoomPage() {
         });
         const joinJson = await joinResponse.json();
         if (!joinResponse.ok) throw new Error(joinJson.message || joinJson.error || "Tidak dapat bergabung ke panggilan.");
+
+        try {
+          const iceResponse = await fetch("/api/calls/ice-servers", { cache: "no-store" });
+          const iceJson = await iceResponse.json();
+          if (iceResponse.ok && Array.isArray(iceJson.data?.ice_servers)) {
+            iceServersRef.current = iceJson.data.ice_servers;
+          }
+        } catch {
+          // Keep the STUN fallback if optional TURN configuration is unavailable.
+        }
 
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Browser ini tidak mendukung akses kamera/mikrofon. Buka melalui HTTPS.");
