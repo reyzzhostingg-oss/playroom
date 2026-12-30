@@ -36,6 +36,13 @@ export default function ChatPage() {
     if (!response.ok) throw new Error(json.message || "Tidak dapat memuat pesan.");
     setMessages(json.data ?? []);
   }, []);
+  const loadPolls = useCallback(async (chatId: string) => {
+    if (!chatId) { setPolls([]); return; }
+    const response = await fetch(`/api/chats/${chatId}/polls`, { cache: "no-store" });
+    const json = await response.json();
+    if (!response.ok) throw new Error(json.message || "Tidak dapat memuat polling.");
+    setPolls(json.data ?? []);
+  }, []);
   useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
   useEffect(() => {
     if (!active) { setActiveCall(null); return; }
