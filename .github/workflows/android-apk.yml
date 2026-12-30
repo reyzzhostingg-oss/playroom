@@ -15,7 +15,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     env:
-      NEXUS_WEB_URL: ${{ github.event.inputs.app_url }}
+      NEXUS_WEB_URL: ${{ github.event.inputs.app_url || vars.NEXUS_WEB_URL || 'https://playroom-eta.vercel.app' }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
