@@ -1,4 +1,30 @@
-/* NEXUS CHAT service worker: display Web Push notifications and open the linked chat. */
+const CACHE_NAME = "nexus-chat-shell-v1";
+const OFFLINE_URL = "/offline.html";
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.add(OFFLINE_URL)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", event => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(OFFLINE_URL);
+      return cached || Response.error();
+    })
+  );
+});
+
+/* NEXUS CHAT Web Push notifications. */
 self.addEventListener("push", event => {
   let payload = {};
   try {
@@ -11,8 +37,8 @@ self.addEventListener("push", event => {
   const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/notifications";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-72.png",
+    icon: "/nexus-chat-icon.svg",
+    badge: "/nexus-chat-icon.svg",
     tag: typeof payload.tag === "string" ? payload.tag : "nexus-chat",
     renotify: false,
     data: { url }
