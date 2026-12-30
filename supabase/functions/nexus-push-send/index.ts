@@ -30,69 +30,98 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
   if (authError || !authData.user) return reply(401, { error: "UNAUTHORIZED" });
 
-  let body: { conversation_id?: unknown; message_id?: unknown };
+  let body: { conversation_id?: unknown; message_id?: unknown; call_id?: unknown };
   try {
     body = await request.json();
   } catch {
     return reply(400, { error: "INVALID_JSON" });
   }
-  if (typeof body.conversation_id !== "string" || typeof body.message_id !== "string") {
+  const hasMessage = typeof body.message_id === "string";
+  const hasCall = typeof body.call_id === "string";
+  if (hasMessage === hasCall || typeof body.conversation_id !== "string") {
     return reply(400, { error: "INVALID_INPUT" });
   }
 
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const { data: message, error: messageError } = await admin.from("nexus_messages")
-    .select("id,conversation_id,sender_id,body,media_type")
-    .eq("id", body.message_id)
-    .eq("conversation_id", body.conversation_id)
-    .maybeSingle();
-  if (messageError || !message) return reply(404, { error: "MESSAGE_NOT_FOUND" });
-  if (message.sender_id !== authData.user.id) return reply(403, { error: "MESSAGE_SENDER_MISMATCH" });
+  let conversationId = body.conversation_id as string;
+  let actorId = "";
+  let title = "Pesan baru di NEXUS CHAT";
+  let preview = "Kamu menerima pesan baru.";
+  let targetUrl = "/notifications";
+  let recipientIds: string[] = [];
+
+  if (hasMessage) {
+    const { data: message, error } = await admin.from("nexus_messages")
+      .select("id,conversation_id,sender_id,body,media_type")
+      .eq("id", body.message_id as string)
+      .eq("conversation_id", conversationId)
+      .maybeSingle();
+    if (error || !message) return reply(404, { error: "MESSAGE_NOT_FOUND" });
+    actorId = message.sender_id;
+    if (actorId !== authData.user.id) return reply(403, { error: "MESSAGE_SENDER_MISMATCH" });
+
+    const { data: conversation } = await admin.from("nexus_conversations")
+      .select("title,kind").eq("id", conversationId).maybeSingle();
+    title = conversation?.kind === "direct" ? "Pesan baru di NEXUS CHAT" : (conversation?.title || "Pesan baru di grup");
+    const bodyText = typeof message.body === "string" ? message.body.trim() : "";
+    preview = bodyText
+      ? bodyText.slice(0, 140)
+      : message.media_type?.startsWith("image/") ? "Mengirim foto"
+      : message.media_type?.startsWith("video/") ? "Mengirim video"
+      : message.media_type?.startsWith("audio/") ? "Mengirim voice note"
+      : "Mengirim lampiran";
+    targetUrl = "/chat?conversation_id=" + conversationId;
+  } else {
+    const { data: call, error } = await admin.from("nexus_calls")
+      .select("id,conversation_id,started_by,call_type,status")
+      .eq("id", body.call_id as string)
+      .eq("conversation_id", conversationId)
+      .maybeSingle();
+    if (error || !call) return reply(404, { error: "CALL_NOT_FOUND" });
+    actorId = call.started_by;
+    if (actorId !== authData.user.id) return reply(403, { error: "CALL_STARTER_MISMATCH" });
+    if (call.status !== "ringing" && call.status !== "active") {
+      return reply(409, { error: "CALL_NO_LONGER_ACTIVE" });
+    }
+    title = call.call_type === "video" ? "Panggilan video masuk" : "Panggilan suara masuk";
+    preview = call.call_type === "video" ? "Temanmu mengundangmu ke panggilan video." : "Temanmu mengundangmu ke panggilan suara.";
+    targetUrl = "/calls/" + call.id;
+  }
 
   const { data: members, error: membersError } = await admin.from("nexus_members")
-    .select("user_id").eq("conversation_id", message.conversation_id);
+    .select("user_id").eq("conversation_id", conversationId);
   if (membersError) return reply(500, { error: "MEMBERS_READ_FAILED" });
-
   const memberIds = (members ?? []).map(item => item.user_id as string);
-  if (!memberIds.includes(authData.user.id)) return reply(403, { error: "NOT_A_CONVERSATION_MEMBER" });
-  const recipientIds = memberIds.filter(id => id !== authData.user.id);
+  if (!memberIds.includes(actorId) || actorId !== authData.user.id) {
+    return reply(403, { error: "NOT_A_CONVERSATION_MEMBER" });
+  }
+  recipientIds = memberIds.filter(id => id !== authData.user.id);
   if (!recipientIds.length) return reply(200, { data: { notified: 0, sent: 0, skipped: true } });
 
-  const messageText = typeof message.body === "string" ? message.body.trim() : "";
-  const preview = messageText
-    ? messageText.slice(0, 140)
-    : message.media_type?.startsWith("image/") ? "Mengirim foto"
-    : message.media_type?.startsWith("video/") ? "Mengirim video"
-    : message.media_type?.startsWith("audio/") ? "Mengirim voice note"
-    : "Mengirim lampiran";
-  const { data: conversation } = await admin.from("nexus_conversations")
-    .select("title,kind").eq("id", message.conversation_id).maybeSingle();
-  const title = conversation?.kind === "direct" ? "Pesan baru di NEXUS CHAT" : (conversation?.title || "Pesan baru di grup");
-
-  const inboxRows = recipientIds.map(userId => ({
-    user_id: userId,
-    title,
-    body: preview,
-    data: { type: "new_message", conversation_id: message.conversation_id, message_id: message.id }
-  }));
-  const { error: inboxError } = await admin.from("nexus_notifications").insert(inboxRows);
-  if (inboxError) return reply(500, { error: "INBOX_NOTIFICATION_FAILED", message: inboxError.message });
+  if (hasMessage) {
+    const inboxRows = recipientIds.map(userId => ({
+      user_id: userId,
+      title,
+      body: preview,
+      data: { type: "new_message", conversation_id: conversationId, message_id: body.message_id }
+    }));
+    const { error: inboxError } = await admin.from("nexus_notifications").insert(inboxRows);
+    if (inboxError) return reply(500, { error: "INBOX_NOTIFICATION_FAILED", message: inboxError.message });
+  }
 
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const subject = Deno.env.get("VAPID_SUBJECT");
   if (!publicKey || !privateKey || !subject) {
-    return reply(200, {
-      data: { notified: recipientIds.length, sent: 0, push_configured: false }
-    });
+    return reply(200, { data: { notified: recipientIds.length, sent: 0, push_configured: false } });
   }
 
-  const { data: subscriptions, error: subscriptionsError } = await admin.from("nexus_push_subscriptions")
+  const { data: subscriptions, error: subscriptionError } = await admin.from("nexus_push_subscriptions")
     .select("id,user_id,endpoint,p256dh,auth")
     .in("user_id", recipientIds);
-  if (subscriptionsError) return reply(500, { error: "PUSH_SUBSCRIPTIONS_READ_FAILED" });
+  if (subscriptionError) return reply(500, { error: "PUSH_SUBSCRIPTIONS_READ_FAILED" });
 
   let sent = 0;
   let failed = 0;
@@ -105,7 +134,7 @@ Deno.serve(async (request: Request) => {
     try {
       const delivered = await sendPushNotification(
         subscription,
-        { title, body: preview, url: "/chat?conversation_id=" + message.conversation_id },
+        { title, body: preview, url: targetUrl },
         { publicKey, privateKey, subject }
       );
       if (delivered) sent += 1;
