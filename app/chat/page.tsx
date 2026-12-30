@@ -56,7 +56,7 @@ export default function ChatPage() {
       last_activity_date: json.data.last_activity_date
     } : null);
   }, []);
-  useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
+  useEffect(() => {\n    const requested = new URLSearchParams(window.location.search).get("conversation_id");\n    if (requested) setActive(requested);\n  }, []);\n  useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
   useEffect(() => {
     if (!active) { setActiveCall(null); setPolls([]); setStreak(null); return; }
     loadMessages(active).catch(e => setError(e.message));
