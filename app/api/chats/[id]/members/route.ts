@@ -22,7 +22,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     : { data: [], error: null };
   if (profileError) return NextResponse.json({ error: "MEMBER_PROFILES_READ_FAILED", message: profileError.message }, { status: 500 });
 
-  const byId = new Map((profiles ?? []).map(profile => [profile.id, profile]));
+  const signedProfiles = await Promise.all((profiles ?? []).map(async profile => {
+    const path = profile.avatar_url?.startsWith(`${profile.id}/`) ? profile.avatar_url : null;
+    if (!path) return profile;
+    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60);
+    return { ...profile, avatar_url: signed?.signedUrl ?? null };
+  }));
+  const byId = new Map(signedProfiles.map(profile => [profile.id, profile]));
   return NextResponse.json({
     data: (data ?? []).map(member => ({
       ...member,
