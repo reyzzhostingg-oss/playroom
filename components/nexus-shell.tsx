@@ -36,11 +36,11 @@ export default function NexusShell({ children }: { children: React.ReactNode }) 
   if (!enabled) return <>{children}</>;
 
   const mobileItems = [
-    { href: "/dashboard", label: "Beranda", icon: Home },
-    { href: "/arcade", label: "Game", icon: Gamepad2 },
+    { href: "/dashboard", label: "Beranda", icon: Home, featured: false },
+    { href: "/arcade", label: "Game", icon: Gamepad2, featured: false },
     { href: "/stories", label: "Buat Story", icon: Plus, featured: true },
-    { href: "/notifications", label: "Notifikasi", icon: Bell },
-    { href: "/profile", label: "Profil", icon: UserRound }
+    { href: "/notifications", label: "Notifikasi", icon: Bell, featured: false },
+    { href: "/profile", label: "Profil", icon: UserRound, featured: false }
   ];
 
   return (
