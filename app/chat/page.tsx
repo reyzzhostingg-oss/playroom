@@ -29,7 +29,10 @@ export default function ChatPage() {
     const json = await response.json();
     if (!response.ok) throw new Error(json.message || "Tidak dapat memuat chat.");
     setChats(json.data ?? []);
-    if (!active && json.data?.[0]?.nexus_conversations?.id) setActive(json.data[0].nexus_conversations.id);
+    const requested = new URLSearchParams(window.location.search).get("conversation_id");
+    const requestedExists = requested && json.data?.some((item: Chat) => item.nexus_conversations?.id === requested);
+    if (requestedExists) setActive(requested);
+    else if (!active && json.data?.[0]?.nexus_conversations?.id) setActive(json.data[0].nexus_conversations.id);
   }, [active]);
   const loadMessages = useCallback(async (chatId: string) => {
     if (!chatId) return;
