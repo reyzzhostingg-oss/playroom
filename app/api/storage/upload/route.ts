@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 const rules: Record<string,{max:number;types:string[]}> = {
   avatars:{max:10*1024*1024,types:["image/jpeg","image/png","image/webp","image/avif"]},
   covers:{max:15*1024*1024,types:["image/jpeg","image/png","image/webp","image/avif"]},
-  "chat-media":{max:50*1024*1024,types:["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/mp4","audio/ogg","application/pdf","text/plain"]},
+  "chat-media":{max:50*1024*1024,types:["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/mp4","audio/ogg","audio/webm","application/pdf","text/plain"]},
   stories:{max:50*1024*1024,types:["image/jpeg","image/png","image/webp","image/avif","video/mp4","video/webm"]},
   attachments:{max:50*1024*1024,types:["application/pdf","text/plain","application/zip","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]},
   "voice-notes":{max:25*1024*1024,types:["audio/mpeg","audio/mp4","audio/ogg","audio/webm","audio/wav"]},
