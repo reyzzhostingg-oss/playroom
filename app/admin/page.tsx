@@ -104,6 +104,7 @@ export default function AdminPage() {
         </header>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/admin/users" className="rounded-xl border-2 border-black bg-[#FFE14A] px-4 py-3 text-sm font-black text-[#171717] shadow-[3px_3px_0_0_#171717]">Kelola Pengguna →</Link>
+          <Link href="/admin/reports" className="rounded-xl border-2 border-black bg-[#FF5CA8] px-4 py-3 text-sm font-black text-[#171717] shadow-[3px_3px_0_0_#171717]">Moderasi Laporan →</Link>
         </div>
         <section className="brutal-card bg-[#171717] p-6 text-white sm:p-8">
           <p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">NEXUS OPERATIONS</p>
