@@ -35,6 +35,30 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
+      - name: Smoke test production routes
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 > /tmp/nexus-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/login >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          for route in / /login /register /reset-password; do
+            status=$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000$route")
+            if [ "$status" -lt 200 ] || [ "$status" -ge 400 ]; then
+              echo "Route $route returned HTTP $status"
+              cat /tmp/nexus-next.log
+              exit 1
+            fi
+            echo "PASS $route ($status)"
+          done
 
   android-apk:
     if: github.event_name == 'workflow_dispatch' && inputs.build_android == true
