@@ -7,6 +7,7 @@ type Chat = { role: string; joined_at: string; nexus_conversations: { id: string
 type Message = { id: string; sender_id: string; body: string; created_at: string };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
+type Streak = { current_count: number; best_count: number; last_activity_date: string };
 export default function ChatPage() {
   const router = useRouter();
   const [chats, setChats] = useState<Chat[]>([]);
@@ -18,6 +19,7 @@ export default function ChatPage() {
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollBusy, setPollBusy] = useState(false);
+  const [streak, setStreak] = useState<Streak | null>(null);
   const [body, setBody] = useState("");
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
@@ -43,11 +45,23 @@ export default function ChatPage() {
     if (!response.ok) throw new Error(json.message || "Tidak dapat memuat polling.");
     setPolls(json.data ?? []);
   }, []);
+  const loadStreak = useCallback(async (chatId: string) => {
+    if (!chatId) { setStreak(null); return; }
+    const response = await fetch(`/api/chats/${chatId}/streak`, { cache: "no-store" });
+    const json = await response.json();
+    if (!response.ok) throw new Error(json.message || "Tidak dapat memuat streak.");
+    setStreak(json.data ? {
+      current_count: json.data.current_count,
+      best_count: json.data.best_count,
+      last_activity_date: json.data.last_activity_date
+    } : null);
+  }, []);
   useEffect(() => { loadChats().catch(e => setError(e.message)); }, [loadChats]);
   useEffect(() => {
-    if (!active) { setActiveCall(null); return; }
+    if (!active) { setActiveCall(null); setPolls([]); setStreak(null); return; }
     loadMessages(active).catch(e => setError(e.message));
     loadPolls(active).catch(e => setError(e.message));
+    loadStreak(active).catch(e => setError(e.message));
     const refreshCall = () => {
       fetch(`/api/calls?conversation_id=${active}`, { cache: "no-store" })
         .then(async response => {
@@ -67,7 +81,7 @@ export default function ChatPage() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "nexus_calls", filter: `conversation_id=eq.${active}` }, refreshCall)
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [active, loadMessages, loadPolls]);
+  }, [active, loadMessages, loadPolls, loadStreak]);
   async function createChat(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
@@ -155,6 +169,11 @@ export default function ChatPage() {
             <button onClick={() => startCall("video")} disabled={!active || busy} className="rounded-lg border-2 border-black bg-[#397BFF] px-3 py-2 text-xs font-black text-white disabled:opacity-40">▣ Video</button>
           </div>
         </div>
+        <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FF5CA8] p-4">
+          <div><p className="text-xs font-black tracking-widest">CHAT STREAK</p><p className="mt-1 text-sm font-black">🔥 {streak?.current_count ?? 0} hari beruntun</p></div>
+          <div className="text-right"><p className="text-[10px] font-black tracking-widest">REKOR TERBAIK</p><p className="mt-1 text-lg font-black">{streak?.best_count ?? 0} hari</p></div>
+          <p className="w-full text-[10px] font-semibold">Streak bertambah jika dua anggota chat pribadi saling mengirim pesan pada hari yang sama.</p>
+        </section>
         <section className="mt-4 rounded-2xl border-2 border-black bg-[#f7f7f4] p-3">
           <div className="flex items-center justify-between gap-3">
             <div><p className="text-xs font-black tracking-widest">POLLING</p><p className="text-[11px] text-zinc-500">Minta pendapat anggota chat.</p></div>
