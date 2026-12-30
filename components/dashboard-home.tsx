@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight, Bell, ChevronRight, Flame, Gamepad2, ImagePlus,
-  Megaphone, MessageCircle, Plus, Search, Sparkles, Trophy, UsersRound
+  ArrowUpRight, ChevronRight, Flame, Gamepad2, ImagePlus,
+  Megaphone, MessageCircle, Plus, Trophy, UsersRound
 } from "lucide-react";
 
 type Profile = {
@@ -164,22 +164,7 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 pb-4">
-      <header className="flex items-center justify-between gap-3 px-1 pt-1">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-violet-400 bg-gradient-to-br from-[#9c35ff] to-[#3a087e] text-2xl font-black text-white shadow-[0_0_18px_rgba(151,71,255,0.45)]">N</div>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-black tracking-tight text-white sm:text-2xl">NEXUS <span className="text-fuchsia-400">CHAT</span></h1>
-            <p className="text-[10px] font-semibold tracking-wide text-violet-200 sm:text-xs">Chat · Play · Connect · Together!</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Link href="/friends" aria-label="Cari teman" className="grid size-10 place-items-center rounded-xl border border-violet-500/70 bg-[#16092d] text-white shadow-[0_0_12px_rgba(151,71,255,0.15)]"><Search size={19} /></Link>
-          <Link href="/notifications" aria-label="Notifikasi" className="relative grid size-10 place-items-center rounded-xl border border-violet-500/70 bg-[#16092d] text-white shadow-[0_0_12px_rgba(151,71,255,0.15)]"><Bell size={19} /></Link>
-          <Link href="/settings" aria-label="Pengaturan" className="grid size-10 place-items-center rounded-xl border border-violet-500/70 bg-[#16092d] text-white shadow-[0_0_12px_rgba(151,71,255,0.15)]"><Sparkles size={19} /></Link>
-        </div>
-      </header>
-
-      <section className="grid gap-3 rounded-[26px] border border-violet-500/70 bg-gradient-to-br from-[#2b0753] via-[#16092e] to-[#090514] p-4 shadow-[0_0_26px_rgba(125,35,230,0.2)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
+            <section className="grid gap-3 rounded-[26px] border border-violet-500/70 bg-gradient-to-br from-[#2b0753] via-[#16092e] to-[#090514] p-4 shadow-[0_0_26px_rgba(125,35,230,0.2)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
         <div className="flex min-w-0 items-center gap-4">
           <div className="grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-fuchsia-500 bg-[#21103d] text-3xl font-black text-white shadow-[0_0_18px_rgba(192,38,211,0.35)] sm:size-24">
             {profile?.avatar_url ? <img src={profile.avatar_url} alt="Foto profil" className="size-full object-cover" /> : initials(name)}
