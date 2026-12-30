@@ -14,9 +14,20 @@ Atur melalui **Vercel → Project → Settings → Environment Variables**:
 | `OPENAI_MODEL` | Mengganti model AI; default `gpt-6.2-sol` dengan reasoning medium | Tidak |
 | `TURN_URLS` | URL server TURN, pisahkan beberapa URL dengan koma | Disarankan untuk panggilan lintas jaringan |
 | `TURN_SHARED_SECRET` | Secret server TURN untuk kredensial sementara | Jika TURN dipakai |
-| `TURN_TTL_SECONDS` | Masa berlaku kredensial TURN; default 3600 | Tidak |
+| `TURN_TTL_SECONDS` | Masa berlaku kredensial TURN; default 3600 | Tidak |\n| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Kunci publik VAPID untuk pendaftaran browser push | Jika push diaktifkan |
 
 **Penting:** Jangan memberi prefix `NEXT_PUBLIC_` pada API key atau secret. Jangan pernah mengirim nilai secret melalui chat. Setelah mengubah environment, buat deployment baru agar konfigurasi diterapkan.
+
+## Push notification
+
+Agar pengiriman push benar-benar berjalan, gunakan satu pasangan VAPID yang sama pada web dan Supabase Edge Function:
+
+- Vercel environment: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` berisi public key.
+- Supabase Edge Function secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT`.
+- `VAPID_PUBLIC_KEY` harus sama dengan `NEXT_PUBLIC_VAPID_PUBLIC_KEY`. `VAPID_SUBJECT` berupa alamat kontak HTTPS atau mailto yang dikelola pemilik aplikasi.
+- Jangan pernah menaruh private key di variabel `NEXT_PUBLIC_*`, kode client, repository, atau chat.
+
+Tanpa ketiga secret Edge Function, perangkat mungkin dapat menyimpan subscription, tetapi server tidak dapat mengirim push notification.
 
 ## Google Sign-In
 
@@ -38,5 +49,5 @@ Di Supabase Dashboard, buka pengaturan Auth/Password Security dan aktifkan **Lea
 - Uji dengan akun uji terpisah: daftar, verifikasi email, login Google, reset password, chat, grup, media, Story, misi, achievement, leaderboard, panggilan, dan setiap game.
 - Uji akses negatif: akun tanpa role tidak boleh membuka endpoint admin; anggota tidak boleh membaca kartu UNO privat milik pemain lain.
 - Uji panggilan suara/video pada dua perangkat dan jaringan berbeda. STUN saja tidak menjamin koneksi di semua jaringan; konfigurasi TURN perlu diuji.
-- Pastikan Nexus AI membalas setelah `OPENAI_API_KEY` dipasang.
+- Pastikan Nexus AI membalas setelah `OPENAI_API_KEY` dipasang.\n- Uji push notification setelah VAPID public key dan Edge Function secrets terpasang.
 - APK hanya boleh dibuat setelah seluruh tes di atas lulus. APK Capacitor saat ini merupakan pembungkus website dan membutuhkan koneksi internet.
