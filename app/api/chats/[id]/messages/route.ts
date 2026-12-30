@@ -43,7 +43,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { data, error } = await supabase.from("nexus_messages")
-    .select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type")
+    .select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type,is_automated")
     .eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
   if (error) return NextResponse.json({ error: "MESSAGE_READ_FAILED", message: error.message }, { status: 403 });
 
@@ -80,7 +80,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     media_url: mediaPath ?? null,
     media_name: parsed.data.media_name ?? null,
     media_type: parsed.data.media_type ?? null
-  }).select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type").single();
+  }).select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type,is_automated").single();
 
   if (error) {
     if (mediaPath) await supabase.storage.from("chat-media").remove([mediaPath]);
