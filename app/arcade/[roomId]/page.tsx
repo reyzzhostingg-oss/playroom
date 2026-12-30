@@ -1,0 +1,18 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+import {useParams} from "next/navigation";
+import Link from "next/link";
+import {createClient} from "@/lib/supabase/client";
+type Room={id:string;game_key:string;status:string;is_public:boolean;max_players:number;join_code:string;state:Record<string,unknown>;revision:number;created_by:string};
+type Player={user_id:string;seat:number;joined_at:string};
+export default function ArcadeRoomPage(){
+ const params=useParams<{roomId:string}>();const roomId=params.roomId;const [room,setRoom]=useState<Room|null>(null);const [players,setPlayers]=useState<Player[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
+ const refresh=useCallback(async()=>{const res=await fetch(`/api/games/rooms/${roomId}`,{cache:"no-store"});const json=await res.json();if(!res.ok)throw new Error(json.message||json.error||"Room tidak dapat dimuat.");setRoom(json.data.room);setPlayers(json.data.players||[]);},[roomId]);
+ useEffect(()=>{refresh().catch(e=>setError(e.message)).finally(()=>setLoading(false));const supabase=createClient();const channel=supabase.channel(`game-room:${roomId}`).on("postgres_changes",{event:"UPDATE",schema:"public",table:"nexus_game_rooms",filter:`id=eq.${roomId}`},()=>{refresh().catch(e=>setError(e.message));}).on("postgres_changes",{event:"INSERT",schema:"public",table:"nexus_game_players",filter:`room_id=eq.${roomId}`},()=>{refresh().catch(e=>setError(e.message));}).subscribe();return()=>{void supabase.removeChannel(channel);};},[roomId,refresh]);
+ if(loading)return <main className="grid min-h-screen place-items-center font-bold">Memuat room...</main>;
+ if(!room)return <main className="p-8"><p>{error||"Room tidak ditemukan."}</p><Link href="/arcade" className="underline">Kembali ke Arcade</Link></main>;
+ return <main className="min-h-screen bg-[#f7f7f4] p-5 sm:p-8"><div className="mx-auto max-w-4xl"><header className="mb-6 flex justify-between"><Link href="/arcade" className="font-black">← Arcade</Link><span className="text-xs font-black tracking-widest text-[#9747FF]">GAME LOBBY</span></header>
+ <section className="brutal-card bg-[#FFE14A] p-6"><p className="text-xs font-black tracking-widest">INVITE CODE</p><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="text-4xl font-black tracking-[.2em]">{room.join_code}</h1><button className="brutal-button bg-white" onClick={()=>navigator.clipboard.writeText(room.join_code)}>Salin kode</button></div><p className="mt-3 text-sm font-bold">{room.game_key.replace("_"," ").toUpperCase()} · {room.is_public?"Public":"Private"} · {room.status.toUpperCase()}</p></section>
+ <section className="brutal-card mt-6 bg-white p-6"><div className="flex items-center justify-between"><h2 className="text-2xl font-black">Pemain</h2><span className="text-sm font-bold">{players.length}/{room.max_players}</span></div><div className="mt-5 grid grid-cols-2 gap-3">{Array.from({length:room.max_players},(_,seat)=>{const player=players.find(p=>p.seat===seat);return <div key={seat} className="rounded-xl border-2 border-black bg-zinc-50 p-4"><p className="text-xs font-black text-zinc-500">SEAT {seat+1}</p><p className="mt-2 break-all text-sm font-bold">{player?player.user_id.slice(0,8)+"…":"Menunggu pemain"}</p></div>;})}</div><p className="mt-5 text-sm text-zinc-600">Lobby tersinkron melalui Supabase Realtime. Mesin aturan game dan validasi giliran akan ditambahkan pada tahap berikutnya.</p></section>
+ {error&&<p role="alert" className="mt-4 rounded-lg bg-pink-100 p-3 text-sm">{error}</p>}</div></main>;
+}
