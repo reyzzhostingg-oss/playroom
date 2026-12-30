@@ -11,6 +11,7 @@ Atur melalui **Vercel → Project → Settings → Environment Variables**:
 | `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase | Ya |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publishable Supabase untuk client | Ya |
 | `OPENAI_API_KEY` | Mengaktifkan balasan Nexus AI | Ya, agar AI aktif |
+| `OPENAI_MODEL` | Mengganti model AI; default `gpt-6.2-sol` dengan reasoning medium | Tidak |
 | `TURN_URLS` | URL server TURN, pisahkan beberapa URL dengan koma | Disarankan untuk panggilan lintas jaringan |
 | `TURN_SHARED_SECRET` | Secret server TURN untuk kredensial sementara | Jika TURN dipakai |
 | `TURN_TTL_SECONDS` | Masa berlaku kredensial TURN; default 3600 | Tidak |
