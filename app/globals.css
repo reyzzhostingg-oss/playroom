@@ -1,0 +1,13 @@
+@import "tailwindcss";
+:root { color-scheme: light; --ink:#171717; --purple:#9747FF; --blue:#397BFF; --yellow:#FFE14A; --pink:#FF5CA8; --green:#B8F34A; }
+* { box-sizing: border-box; }
+html { min-height: 100%; background: #f7f7f4; }
+body { min-height: 100vh; margin: 0; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+button, input { font: inherit; }
+.brutal-card { border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); }
+.brutal-button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border:2px solid var(--ink); border-radius:12px; padding:.85rem 1.1rem; color:var(--ink); font-weight:850; box-shadow:4px 4px 0 var(--ink); transition:transform .16s ease,box-shadow .16s ease; cursor:pointer; }
+.brutal-button:hover:not(:disabled) { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
+.brutal-button:disabled { cursor:wait; opacity:.65; }
+.field-label { display:grid; gap:.45rem; font-size:.85rem; font-weight:800; }
+.field { width:100%; border:2px solid var(--ink); border-radius:12px; background:white; padding:.85rem 1rem; outline:none; }
+.field:focus { box-shadow:0 0 0 3px #9747ff55; }
