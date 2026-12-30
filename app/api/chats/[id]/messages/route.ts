@@ -47,7 +47,34 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
   if (error) return NextResponse.json({ error: "MESSAGE_READ_FAILED", message: error.message }, { status: 403 });
 
-  const rows = await Promise.all((data ?? []).map(message => withSignedMedia(supabase, message)));
+  const messageIds = (data ?? []).map(message => message.id);
+  const { data: reactionRows, error: reactionError } = messageIds.length
+    ? await supabase.from("nexus_message_reactions").select("message_id,user_id,emoji").in("message_id", messageIds)
+    : { data: [], error: null };
+  if (reactionError) {
+    return NextResponse.json({ error: "REACTION_READ_FAILED", message: reactionError.message }, { status: 403 });
+  }
+
+  const reactionsByMessage = new Map<string, Map<string, { count: number; reacted_by_me: boolean }>>();
+  for (const reaction of reactionRows ?? []) {
+    if (!reactionsByMessage.has(reaction.message_id)) reactionsByMessage.set(reaction.message_id, new Map());
+    const grouped = reactionsByMessage.get(reaction.message_id)!;
+    const current = grouped.get(reaction.emoji) ?? { count: 0, reacted_by_me: false };
+    current.count += 1;
+    if (reaction.user_id === user.id) current.reacted_by_me = true;
+    grouped.set(reaction.emoji, current);
+  }
+
+  const rows = await Promise.all((data ?? []).map(async message => {
+    const signed = await withSignedMedia(supabase, message);
+    const grouped = reactionsByMessage.get(message.id);
+    return {
+      ...signed,
+      reactions: grouped
+        ? [...grouped.entries()].map(([emoji, value]) => ({ emoji, ...value }))
+        : []
+    };
+  }));
   return NextResponse.json({ data: rows });
 }
 
