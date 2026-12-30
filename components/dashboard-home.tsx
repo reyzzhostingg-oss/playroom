@@ -58,6 +58,7 @@ type ChatCard = {
   preview: string;
   time: string;
   streak: number;
+  avatarUrl: string | null;
 };
 
 async function requestJson<T>(path: string): Promise<T> {
@@ -205,7 +206,7 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
             const friend = friendById.get(id);
             const label = friend?.display_name || friend?.username || "Nexus member";
             return <Link href="/stories" key={id} className="flex w-16 shrink-0 flex-col items-center gap-2 text-center">
-              <span className="grid size-16 place-items-center rounded-full border-[3px] border-violet-500 bg-gradient-to-br from-[#7c2be7] to-[#172b80] text-xl font-black text-white shadow-[0_0_13px_rgba(124,43,231,0.4)]">{initials(label)}</span>
+              <span className="grid size-16 place-items-center overflow-hidden rounded-full border-[3px] border-violet-500 bg-gradient-to-br from-[#7c2be7] to-[#172b80] text-xl font-black text-white shadow-[0_0_13px_rgba(124,43,231,0.4)]">{friend?.avatar_url ? <img src={friend.avatar_url} alt="" className="size-full object-cover" /> : initials(label)}</span>
               <span className="w-full truncate text-[11px] font-bold text-violet-100">{label}</span>
             </Link>;
           })}
@@ -228,7 +229,7 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
         {chatCards.map(chat => {
           const Icon = chat.kind === "channel" ? Megaphone : chat.kind === "group" ? UsersRound : MessageCircle;
           return <Link key={chat.id} href={"/chat?conversation_id=" + encodeURIComponent(chat.id)} className="flex items-center gap-3 border-b border-violet-500/20 px-4 py-3 transition hover:bg-violet-950/50">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full border border-violet-500/70 bg-gradient-to-br from-[#4a168f] to-[#111c55] text-white"><Icon size={22} /></span>
+            <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-violet-500/70 bg-gradient-to-br from-[#4a168f] to-[#111c55] text-white">{chat.avatarUrl && chat.kind === "direct" ? <img src={chat.avatarUrl} alt="" className="size-full object-cover" /> : <Icon size={22} />}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-black text-white">{chat.title}</span>
               <span className="mt-1 block truncate text-xs text-violet-200">{chat.preview}</span>
@@ -252,9 +253,9 @@ export default function DashboardHome({ fallbackName }: { fallbackName: string }
         </div>
       </section>
 
-      <Link href="/arcade" className="flex items-center justify-between gap-4 rounded-[22px] border border-fuchsia-500/60 bg-gradient-to-r from-[#4a087c] via-[#28105f] to-[#09204f] p-4 shadow-[0_0_22px_rgba(168,85,247,0.2)]">
-        <span className="flex min-w-0 items-center gap-3"><Trophy size={32} className="shrink-0 text-yellow-300" /><span className="min-w-0"><span className="block font-black text-white">Main bareng di Nexus Arcade</span><span className="block text-xs text-violet-200">UNO · Catur · Ludo · Ular Tangga</span></span></span>
-        <span className="shrink-0 rounded-xl bg-yellow-300 px-3 py-2 text-xs font-black text-[#1a0d2b]">Main <ChevronRight size={13} className="inline" /></span>
+      <Link href="/tournaments" className="flex items-center justify-between gap-4 rounded-[22px] border border-fuchsia-500/60 bg-gradient-to-r from-[#4a087c] via-[#28105f] to-[#09204f] p-4 shadow-[0_0_22px_rgba(168,85,247,0.2)]">
+        <span className="flex min-w-0 items-center gap-3"><Trophy size={38} className="shrink-0 text-yellow-300" /><span className="min-w-0"><span className="block font-black text-white">Turnamen Nexus</span><span className="block text-xs text-violet-200">Buktikan skill kamu dan ikut kompetisi komunitas!</span></span></span>
+        <span className="shrink-0 rounded-xl bg-yellow-300 px-3 py-2 text-xs font-black text-[#1a0d2b]">Ikut Sekarang <ChevronRight size={13} className="inline" /></span>
       </Link>
 
       {error && <p role="status" className="rounded-xl border border-amber-400/50 bg-amber-950/40 p-3 text-xs font-semibold text-amber-100">{error}</p>}
