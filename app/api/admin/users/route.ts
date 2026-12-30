@@ -42,26 +42,35 @@ export async function GET(request: Request) {
   }
 
   const ids = (profiles ?? []).map((profile) => profile.id);
-  const [roles, verified] = ids.length
+  const [roles, verified, sanctions] = ids.length
     ? await Promise.all([
         supabase.from("nexus_user_roles").select("user_id,role").in("user_id", ids),
-        supabase.from("nexus_verified_users").select("user_id").in("user_id", ids)
+        supabase.from("nexus_verified_users").select("user_id").in("user_id", ids),
+        supabase.from("nexus_user_sanctions").select("user_id,action,reason,expires_at,created_at").in("user_id", ids).order("created_at", { ascending: false })
       ])
-    : [{ data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
 
-  if (roles.error || verified.error) {
+  if (roles.error || verified.error || sanctions.error) {
     return NextResponse.json({ error: "USER_METADATA_FAILED" }, { status: 500 });
   }
 
   const roleMap = new Map((roles.data ?? []).map((row) => [row.user_id, row.role]));
   const verifiedSet = new Set((verified.data ?? []).map((row) => row.user_id));
+  const latestSanction = new Map<string, { action: string; reason: string; expires_at: string | null; created_at: string }>();
+  for (const row of sanctions.data ?? []) if (!latestSanction.has(row.user_id)) latestSanction.set(row.user_id, row);
 
   return NextResponse.json({
-    data: (profiles ?? []).map((profile) => ({
-      ...profile,
-      role: roleMap.get(profile.id) ?? "user",
-      verified: verifiedSet.has(profile.id)
-    })),
+    data: (profiles ?? []).map((profile) => {
+      const sanction = latestSanction.get(profile.id) ?? null;
+      const isActiveSanction = !!sanction && sanction.action !== "unban" &&
+        (!sanction.expires_at || new Date(sanction.expires_at).getTime() > Date.now());
+      return {
+        ...profile,
+        role: roleMap.get(profile.id) ?? "user",
+        verified: verifiedSet.has(profile.id),
+        sanction: isActiveSanction ? sanction : null
+      };
+    }),
     pagination: { total: count ?? 0, limit, offset, has_more: offset + limit < (count ?? 0) }
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
