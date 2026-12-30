@@ -8,10 +8,13 @@ export async function GET(){
  if(authError||!user)return NextResponse.json({error:"UNAUTHORIZED"},{status:401});
  const {data:requests,error}=await supabase.from("nexus_friend_requests").select("id,sender_id,receiver_id,status,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(100);
  if(error)return NextResponse.json({error:"FRIENDS_READ_FAILED",message:error.message},{status:500});
- const ids=[...new Set((requests??[]).filter(r=>r.status==="accepted").map(r=>r.sender_id===user.id?r.receiver_id:r.sender_id))];
- const {data:profiles, error:profileError}=ids.length?await supabase.from("nexus_profiles").select("id,username,display_name,avatar_url,bio").in("id",ids):{data:[],error:null};
+ const ids=[...new Set((requests??[]).map(r=>r.sender_id===user.id?r.receiver_id:r.sender_id))];
+ const {data:profiles,error:profileError}=ids.length?await supabase.from("nexus_profiles").select("id,username,display_name,avatar_url,bio").in("id",ids):{data:[],error:null};
  if(profileError)return NextResponse.json({error:"FRIEND_PROFILES_FAILED",message:profileError.message},{status:500});
- return NextResponse.json({friends:profiles??[],requests:requests??[]});
+ const profileById=new Map((profiles??[]).map(p=>[p.id,p]));
+ const friends=(requests??[]).filter(r=>r.status==="accepted").map(r=>profileById.get(r.sender_id===user.id?r.receiver_id:r.sender_id)).filter(Boolean);
+ const enrichedRequests=(requests??[]).map(r=>({...r,direction:r.receiver_id===user.id?"incoming":"outgoing",other_profile:profileById.get(r.sender_id===user.id?r.receiver_id:r.sender_id)??null}));
+ return NextResponse.json({friends,requests:enrichedRequests});
 }
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user},error:authError}=await supabase.auth.getUser();
