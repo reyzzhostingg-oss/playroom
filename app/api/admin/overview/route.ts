@@ -46,21 +46,38 @@ export async function GET() {
   if ("response" in auth) return auth.response;
   const { supabase, role } = auth;
 
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const [
     maintenance,
     settings,
     flags,
     logs,
-    verified
+    verified,
+    totalUsers,
+    newUsers,
+    totalMessages,
+    totalGroups,
+    totalChannels,
+    totalCommunities,
+    totalGames,
+    totalCalls
   ] = await Promise.all([
     supabase.from("nexus_maintenance").select("id,enabled,message,starts_at,ends_at,updated_at").eq("id", true).maybeSingle(),
     supabase.from("nexus_app_settings").select("key,value,updated_at").order("key").limit(100),
     supabase.from("nexus_feature_flags").select("feature_key,enabled,config,updated_at").order("feature_key").limit(100),
     supabase.from("nexus_admin_logs").select("id,actor_id,action,target_type,target_id,metadata,created_at").order("created_at", { ascending: false }).limit(40),
-    supabase.from("nexus_verified_users").select("user_id,verified_by,reason,verified_at,permanent").order("verified_at", { ascending: false }).limit(100)
+    supabase.from("nexus_verified_users").select("user_id,verified_by,reason,verified_at,permanent").order("verified_at", { ascending: false }).limit(100),
+    supabase.from("nexus_profiles").select("id", { count: "exact", head: true }),
+    supabase.from("nexus_profiles").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
+    supabase.from("nexus_messages").select("id", { count: "exact", head: true }),
+    supabase.from("nexus_conversations").select("id", { count: "exact", head: true }).eq("kind", "group"),
+    supabase.from("nexus_conversations").select("id", { count: "exact", head: true }).eq("kind", "channel"),
+    supabase.from("nexus_communities").select("id", { count: "exact", head: true }),
+    supabase.from("nexus_game_rooms").select("id", { count: "exact", head: true }),
+    supabase.from("nexus_calls").select("id", { count: "exact", head: true })
   ]);
 
-  const errors = [maintenance.error, settings.error, flags.error, logs.error, verified.error].filter(Boolean);
+  const errors = [maintenance.error, settings.error, flags.error, logs.error, verified.error, totalUsers.error, newUsers.error, totalMessages.error, totalGroups.error, totalChannels.error, totalCommunities.error, totalGames.error, totalCalls.error].filter(Boolean);
   if (errors.length) {
     return NextResponse.json({ error: "ADMIN_DATA_READ_FAILED", message: errors[0]?.message }, { status: 500 });
   }
@@ -79,6 +96,17 @@ export async function GET() {
   return NextResponse.json({
     data: {
       role,
+      stats: {
+        total_users: totalUsers.count ?? 0,
+        new_users_7d: newUsers.count ?? 0,
+        total_messages: totalMessages.count ?? 0,
+        total_groups: totalGroups.count ?? 0,
+        total_channels: totalChannels.count ?? 0,
+        total_communities: totalCommunities.count ?? 0,
+        total_game_rooms: totalGames.count ?? 0,
+        total_calls: totalCalls.count ?? 0,
+        online_users: null
+      },
       maintenance: maintenance.data,
       settings: settings.data ?? [],
       feature_flags: flags.data ?? [],
