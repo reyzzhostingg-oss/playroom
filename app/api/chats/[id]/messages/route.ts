@@ -1,24 +1,86 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-const messageSchema = z.object({ body: z.string().trim().min(1).max(4000), reply_to: z.string().uuid().optional() }).strict();
+
+const mediaTypes = new Set([
+  "image/jpeg", "image/png", "image/webp", "image/gif",
+  "video/mp4", "video/webm",
+  "audio/mpeg", "audio/mp4", "audio/ogg", "audio/webm", "audio/wav",
+  "application/pdf", "text/plain"
+]);
+const messageSchema = z.object({
+  body: z.string().trim().max(4000).optional().default(""),
+  reply_to: z.string().uuid().optional(),
+  media_url: z.string().min(1).max(500).optional(),
+  media_name: z.string().trim().min(1).max(180).optional(),
+  media_type: z.string().min(1).max(100).optional()
+}).strict().superRefine((value, ctx) => {
+  if (!value.body && !value.media_url) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Pesan harus berisi teks atau media." });
+  }
+  if (value.media_url && (!value.media_name || !value.media_type)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Metadata media belum lengkap." });
+  }
+  if (value.media_type && !mediaTypes.has(value.media_type)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Jenis media tidak diizinkan." });
+  }
+});
+
+async function withSignedMedia(supabase: Awaited<ReturnType<typeof createClient>>, message: {
+  id: string; conversation_id: string; sender_id: string; body: string | null;
+  reply_to: string | null; created_at: string; media_url: string | null;
+  media_name: string | null; media_type: string | null;
+}) {
+  if (!message.media_url) return message;
+  const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(message.media_url, 60 * 60);
+  return { ...message, media_url: error ? null : data?.signedUrl ?? null };
+}
+
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const { data, error } = await supabase.from("nexus_messages").select("id,conversation_id,sender_id,body,reply_to,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
+
+  const { data, error } = await supabase.from("nexus_messages")
+    .select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type")
+    .eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
   if (error) return NextResponse.json({ error: "MESSAGE_READ_FAILED", message: error.message }, { status: 403 });
-  return NextResponse.json({ data: data ?? [] });
+
+  const rows = await Promise.all((data ?? []).map(message => withSignedMedia(supabase, message)));
+  return NextResponse.json({ data: rows });
 }
+
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+
   const parsed = messageSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "INVALID_INPUT", details: parsed.error.flatten() }, { status: 400 });
-  const { data, error } = await supabase.from("nexus_messages").insert({ conversation_id: id, sender_id: user.id, ...parsed.data }).select("id,conversation_id,sender_id,body,reply_to,created_at").single();
-  if (error) return NextResponse.json({ error: "MESSAGE_SEND_FAILED", message: error.message }, { status: 403 });
-  return NextResponse.json({ data }, { status: 201 });
+  if (!parsed.success) {
+    return NextResponse.json({ error: "INVALID_INPUT", details: parsed.error.flatten() }, { status: 400 });
+  }
+  const mediaPath = parsed.data.media_url;
+  if (mediaPath && !mediaPath.startsWith(`${id}/${user.id}/`)) {
+    return NextResponse.json({ error: "MEDIA_PATH_NOT_OWNED" }, { status: 403 });
+  }
+
+  const { data, error } = await supabase.from("nexus_messages").insert({
+    conversation_id: id,
+    sender_id: user.id,
+    body: parsed.data.body || null,
+    reply_to: parsed.data.reply_to,
+    media_url: mediaPath ?? null,
+    media_name: parsed.data.media_name ?? null,
+    media_type: parsed.data.media_type ?? null
+  }).select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type").single();
+
+  if (error) {
+    if (mediaPath) await supabase.storage.from("chat-media").remove([mediaPath]);
+    return NextResponse.json({ error: "MESSAGE_SEND_FAILED", message: error.message }, { status: 403 });
+  }
+
+  const message = await withSignedMedia(supabase, data);
+  return NextResponse.json({ data: message }, { status: 201 });
 }
