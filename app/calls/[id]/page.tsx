@@ -22,15 +22,17 @@ type Signal = {
 };
 
 function RemoteTile({ item, video }: { item: RemoteStream; video: boolean }) {
-  const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   useEffect(() => {
-    if (mediaRef.current) mediaRef.current.srcObject = item.stream;
+    if (videoRef.current) videoRef.current.srcObject = item.stream;
+    if (audioRef.current) audioRef.current.srcObject = item.stream;
   }, [item.stream]);
   return (
     <article className="brutal-card min-w-0 overflow-hidden bg-white p-3">
       {video
-        ? <video ref={mediaRef as React.RefObject<HTMLVideoElement>} autoPlay playsInline className="aspect-video w-full rounded-xl bg-zinc-900 object-cover" />
-        : <audio ref={mediaRef as React.RefObject<HTMLAudioElement>} autoPlay />}
+        ? <video ref={videoRef} autoPlay playsInline className="aspect-video w-full rounded-xl bg-zinc-900 object-cover" />
+        : <audio ref={audioRef} autoPlay />}
       <p className="mt-2 truncate text-xs font-black">Peserta {item.userId.slice(0, 8)}</p>
     </article>
   );
