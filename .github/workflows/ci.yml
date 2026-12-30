@@ -16,6 +16,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript
         run: npm run typecheck
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Functions
+        run: deno check --no-lock supabase/functions/nexus-game-action/index.ts
       - name: ESLint
         run: npm run lint
       - name: Production build
