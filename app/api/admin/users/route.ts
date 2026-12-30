@@ -71,6 +71,7 @@ export async function GET(request: Request) {
         sanction: isActiveSanction ? sanction : null
       };
     }),
+    role: actorRole.role,
     pagination: { total: count ?? 0, limit, offset, has_more: offset + limit < (count ?? 0) }
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
