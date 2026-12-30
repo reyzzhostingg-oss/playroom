@@ -11,5 +11,5 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(60);
   if (error) return NextResponse.json({ error: "CALL_HISTORY_READ_FAILED", message: error.message }, { status: 403 });
-  return NextResponse.json({ data: data ?? [] });
+  return NextResponse.json({ data: data ?? [], current_user_id: user.id });
 }
