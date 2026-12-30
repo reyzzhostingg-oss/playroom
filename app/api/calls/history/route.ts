@@ -7,8 +7,8 @@ export async function GET() {
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { data, error } = await supabase.from("nexus_calls")
-    .select("id,conversation_id,started_by,call_type,status,started_at,ended_at,nexus_conversations(title,kind)")
-    .order("started_at", { ascending: false })
+    .select("id,conversation_id,started_by,call_type,status,created_at,nexus_conversations(title,kind)")
+    .order("created_at", { ascending: false })
     .limit(60);
   if (error) return NextResponse.json({ error: "CALL_HISTORY_READ_FAILED", message: error.message }, { status: 403 });
   return NextResponse.json({ data: data ?? [] });
