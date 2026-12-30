@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 type Chat = { role: string; joined_at: string; nexus_conversations: { id: string; kind: string; title: string | null; description: string | null; created_at: string; created_by: string } | null };
 type Member = { user_id: string; role: string; joined_at: string; profile: { id: string; username: string; display_name: string; avatar_url: string | null } | null; is_me: boolean };
-type Message = { id: string; sender_id: string; body: string | null; reply_to: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null; is_automated: boolean };
+type Message = { id: string; sender_id: string; body: string | null; reply_to: string | null; created_at: string; media_url: string | null; media_name: string | null; media_type: string | null; is_automated: boolean; reactions: { emoji: string; count: number; reacted_by_me: boolean }[] };
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
@@ -28,6 +28,7 @@ export default function ChatPage() {
   const [streak, setStreak] = useState<Streak | null>(null);
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [reactionBusy, setReactionBusy] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -119,6 +120,26 @@ export default function ChatPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Terjadi kesalahan."); }
     finally { setBusy(false); }
   }
+  async function toggleReaction(messageId: string, emoji: string) {
+    if (!active || reactionBusy) return;
+    setReactionBusy(`${messageId}:${emoji}`);
+    setError("");
+    try {
+      const response = await fetch(`/api/chats/${active}/messages/${messageId}/reactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji })
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.message || json.error || "Reaksi gagal disimpan.");
+      await loadMessages(active);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reaksi gagal disimpan.");
+    } finally {
+      setReactionBusy("");
+    }
+  }
+
   async function inviteMember(event: React.FormEvent) {
     event.preventDefault();
     if (!active || !inviteUsername.trim() || memberBusy) return;
@@ -392,6 +413,22 @@ export default function ChatPage() {
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2"><time className="text-[10px] text-zinc-500">{new Date(message.created_at).toLocaleString("id-ID")}</time>{message.is_automated && <span className="rounded border border-black/40 bg-[#FFE14A] px-2 py-0.5 text-[9px] font-black">AUTO-REPLY</span>}</div>
               <button type="button" disabled={busy || !active} onClick={() => setReplyTo(message)} className="text-[10px] font-black underline decoration-[#9747FF] underline-offset-2">Balas</button>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {message.reactions?.map(reaction => (
+                <button key={reaction.emoji} type="button" disabled={Boolean(reactionBusy)}
+                  onClick={() => toggleReaction(message.id, reaction.emoji)}
+                  className={`rounded-full border-2 border-black px-2 py-1 text-[11px] font-bold disabled:opacity-50 ${reaction.reacted_by_me ? "bg-[#FFE14A]" : "bg-white"}`}>
+                  {reaction.emoji} {reaction.count}
+                </button>
+              ))}
+              {QUICK_REACTIONS.map(emoji => {
+                const activeReaction = message.reactions?.some(item => item.emoji === emoji && item.reacted_by_me);
+                return <button key={emoji} type="button" disabled={Boolean(reactionBusy)}
+                  aria-label={`Beri reaksi ${emoji}`}
+                  onClick={() => toggleReaction(message.id, emoji)}
+                  className={`grid size-7 place-items-center rounded-full border border-black/40 text-sm disabled:opacity-40 ${activeReaction ? "bg-[#FFE14A]" : "bg-white"}`}>{emoji}</button>;
+              })}
             </div>
           </article>)}
           {!messages.length && <p className="py-12 text-center text-sm text-zinc-500">Belum ada pesan. Mulai percakapan.</p>}
