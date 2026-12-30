@@ -9,6 +9,7 @@ type Message = { id: string; sender_id: string; body: string | null; reply_to: s
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🎉", "🔥"] as const;
 export default function ChatPage() {
   const router = useRouter();
   const [chats, setChats] = useState<Chat[]>([]);
