@@ -4,6 +4,13 @@ on:
     branches: [nexus-chat-foundation]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_android:
+        description: Build Android APK only after the full feature and QA checklist is approved
+        required: true
+        type: boolean
+        default: false
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -30,6 +37,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
 
   android-apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_android == true
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 45
