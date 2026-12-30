@@ -20,7 +20,7 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [total, setTotal] = useState(0);
 
-  const loadUsers = useCallback(async (search = query) => {
+  const loadUsers = useCallback(async (search: string) => {
     setLoading(true);
     setError("");
     try {
@@ -35,7 +35,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, []);
 
   useEffect(() => { void loadUsers(""); }, [loadUsers]);
 
@@ -63,7 +63,7 @@ export default function AdminUsersPage() {
           {users.map((user) => (
             <article key={user.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-black bg-white p-4 text-[#171717] shadow-[4px_4px_0_0_#000]">
               <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-black bg-[#FFE14A] font-black">
-                {user.avatar_url ? <img src={user.avatar_url} alt="" className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}
+                {user.username.slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-black">{user.display_name}</p>
