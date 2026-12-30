@@ -15,6 +15,8 @@ NEXUS CHAT is being migrated from the original PLAYROOM starter into a full-stac
 - Realtime message INSERT subscription in the chat page.
 - Google OAuth entry point and PKCE callback route (Google provider credentials must be enabled in Supabase Auth).
 - Authenticated friend request, accept/reject, and accepted-friend listing API.
+- Friends page wired to the friend request API.
+- Nexus Arcade public/private lobby creation, invite-code joining, room participant RLS, and Realtime lobby view for the four supported game keys.
 - Eight private Storage buckets with owner/member-scoped RLS.
 - Browser-direct upload helper for private Storage, avoiding large media uploads through the Vercel function body.
 
@@ -46,7 +48,7 @@ All routes verify the signed-in user with Supabase Auth and rely on RLS for row-
 
 ## Not yet complete
 
-UNO, Chess, Ludo, Snakes & Ladders engines; friend graph; groups/communities; stories; XP and missions; AI; notifications; tournaments; LiveKit calls; admin controls; full storage policies; comprehensive tests and deployment validation. These must not be represented as production-ready until implemented and tested.
+UNO, Chess, Ludo, and Snakes & Ladders playable rules/turn engines; full friend lifecycle and blocking; groups/communities; stories; XP and missions; AI; notifications; tournaments; LiveKit calls; admin controls; media metadata lifecycle; comprehensive tests and deployment validation. The current Arcade milestone is a room/lobby foundation, not completed playable games. These must not be represented as production-ready until implemented and tested.
 
 ## Preserved legacy starter
 
