@@ -60,14 +60,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (call.status === "ended" || call.status === "missed" || call.status === "rejected") {
       return NextResponse.json({ error: "CALL_ALREADY_ENDED" }, { status: 409 });
     }
+
+    // The caller's own room entry must not mark the invitation as accepted.
+    // Keep it ringing until a different conversation member joins.
+    if (call.status === "ringing" && call.started_by === user.id) {
+      return NextResponse.json({ data: { id, status: "ringing" } });
+    }
+
     if (call.status === "ringing") {
       const { data: updated, error } = await supabase.from("nexus_calls")
         .update({ status: "active" }).eq("id", id).eq("status", "ringing")
         .select("id,status").maybeSingle();
       if (error) return NextResponse.json({ error: "CALL_JOIN_FAILED", message: error.message }, { status: 400 });
       if (updated) return NextResponse.json({ data: updated });
+      return NextResponse.json({ error: "CALL_ALREADY_HANDLED" }, { status: 409 });
     }
-    return NextResponse.json({ data: { id, status: "active" } });
+
+    return NextResponse.json({ data: { id, status: call.status } });
   }
 
   if (call.status === "ended") return NextResponse.json({ data: { id, status: "ended" } });
