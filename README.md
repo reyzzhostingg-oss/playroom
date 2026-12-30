@@ -1,27 +1,49 @@
-# PLAYROOM Web Starter
+# NEXUS CHAT
 
-Landing page responsif PLAYROOM dengan modal login/daftar, struktur modular, dan endpoint AI untuk Vercel.
+NEXUS CHAT is being migrated from the original PLAYROOM starter into a full-stack social messaging platform. Existing starter assets and the original Supabase project are being preserved while the new Next.js App Router application is added.
 
-## Deploy dari Android
-1. Upload seluruh isi folder ini ke root repository GitHub (bukan file ZIP-nya).
-2. Import repository ke Vercel. Framework preset: Other.
-3. Untuk AI: Vercel Project → Settings → Environment Variables:
-   - OPENAI_API_KEY = Secret API key OpenAI
-   - OPENAI_MODEL = gpt-4.1-mini (opsional)
-4. Redeploy setelah menambah environment variable.
-5. Endpoint AI tersedia di POST /api/chat dengan JSON { "message": "..." }.
+## Current implementation checkpoint
 
-## Mengaktifkan login/register sungguhan
-1. Buat project di https://supabase.com/
-2. Ambil Project URL dan anon/public key dari Project Settings → API.
-3. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di frontend/js/config.js.
-4. Aktifkan Email provider di Authentication → Providers.
-5. Atur URL website Vercel di Authentication → URL Configuration.
+- Next.js App Router + TypeScript foundation.
+- Tailwind CSS v4 setup and Bold Neobrutalism design tokens.
+- Supabase browser and server clients using cookie-based SSR sessions.
+- Email/password sign-up and sign-in.
+- Existing nexus_profiles, nexus_conversations, nexus_members, and nexus_messages tables reused.
+- Authenticated profile API.
+- Authenticated chat room list/create API.
+- Authenticated message read/send API.
+- Realtime message INSERT subscription in the chat page.
 
-Anon key boleh digunakan di frontend dengan Row Level Security (RLS) yang benar. Jangan pernah menaruh service role key di frontend.
+## Local setup
 
-## Status
-- Landing page, responsive layout, game showcase, modal login/daftar: tersedia.
-- Auth UI: tersedia; autentikasi sungguhan memerlukan konfigurasi Supabase.
-- Endpoint AI: tersedia; perlu OPENAI_API_KEY dan deployment Vercel.
-- Game multiplayer, chat antar pemain, room, shop, leaderboard, turnamen, dan penyimpanan progres: belum diimplementasikan. Ini starter project, bukan game hub produksi.
+1. Use Node.js 20.9 or newer.
+2. Copy .env.example to .env.local.
+3. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
+4. Install packages with npm install.
+5. Run npm run dev.
+
+## Environment variables
+
+See .env.example. Never expose Supabase service-role keys or provider secrets through NEXT_PUBLIC_*.
+
+## Existing database
+
+The project currently reuses the connected Supabase project playroom-db (Postgres 17, Singapore). Its existing nexus_* tables and RLS policies were inspected before integration. This checkpoint does not drop or rename existing tables.
+
+The Auth trigger on_auth_user_created_nexus creates a Nexus profile for new Auth users. Email verification behavior depends on the Supabase Auth provider configuration.
+
+## API checkpoint
+
+- GET/PATCH /api/profile
+- GET/POST /api/chats
+- GET/POST /api/chats/[id]/messages
+
+All routes verify the signed-in user with Supabase Auth and rely on RLS for row-level authorization.
+
+## Not yet complete
+
+UNO, Chess, Ludo, Snakes & Ladders engines; friend graph; groups/communities; stories; XP and missions; AI; notifications; tournaments; LiveKit calls; admin controls; full storage policies; comprehensive tests and deployment validation. These must not be represented as production-ready until implemented and tested.
+
+## Preserved legacy starter
+
+The original PLAYROOM assets and api/chat.js are intentionally retained during migration. They can be retired only after the equivalent NEXUS features are implemented and verified.
