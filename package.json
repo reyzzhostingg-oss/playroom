@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "android:sync": "cap sync android",
-    "android:add": "cap add android"
+    "android:add": "cap add android",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
