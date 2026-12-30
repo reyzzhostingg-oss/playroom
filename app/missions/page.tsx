@@ -69,7 +69,7 @@ export default function MissionsPage() {
           <span className="text-xs font-black tracking-widest text-[#9747FF]">DAILY MISSIONS</span>
         </header>
         <section className="brutal-card bg-[#397BFF] p-6 text-white sm:p-8">
-          <p className="text-xs font-black tracking-[.2em]">TODAY'S CHALLENGES</p>
+          <p className="text-xs font-black tracking-[.2em]">MISI HARI INI</p>
           <h1 className="mt-2 text-4xl font-black sm:text-5xl">Misi Harian</h1>
           <p className="mt-2 text-sm">Progres dihitung dari pesan dan Story yang benar-benar tersimpan.</p>
           {missions[0]?.mission_date && <p className="mt-4 text-xs font-bold">Reset setiap hari • {missions[0].mission_date} (WIB)</p>}
