@@ -19,7 +19,18 @@ type GameState = {
   has_drawn?: boolean;
   drawn_card_id?: string | null;
   winner?: string | null;
-  last_action?: { type?: string; by?: string; penalty?: number; card?: Card };
+  last_action?: { type?: string; by?: string; penalty?: number; card?: Card; die?: number; before?: number; after?: number; transition?: string };
+  fen?: string;
+  pgn?: string;
+  player_colors?: Record<string, string>;
+  turn_color?: string;
+  moves?: string[];
+  last_move?: { from: string; to: string; san: string; color: string } | null;
+  result?: string | null;
+  positions?: Record<string, number[] | number>;
+  legal_tokens?: number[];
+  awaiting_move?: boolean;
+  last_roll?: number | null;
 };
 type Room = {
   id: string; game_key: string; status: string; is_public: boolean;
@@ -27,6 +38,45 @@ type Room = {
   revision: number; created_by: string;
 };
 type Player = { user_id: string; seat: number; joined_at: string };
+
+const CHESS_GLYPHS: Record<string,string> = {
+  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
+};
+const SNAKE_CELLS: Record<number,number> = {17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78};
+const LADDER_CELLS: Record<number,number> = {4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91};
+const SNAKE_BOARD = Array.from({length:100},(_,index) => {
+  const rowFromTop = Math.floor(index/10);
+  const col = index%10;
+  const rowFromBottom = 9-rowFromTop;
+  return rowFromBottom*10 + (rowFromBottom%2===0 ? col+1 : 10-col);
+});
+
+function fenSquares(fen: string) {
+  const rows = (fen.split(" ")[0] ?? "").split("/");
+  const cells: Array<{square:string;piece:string|null;color:"w"|"b"|null}> = [];
+  rows.forEach((row,rowIndex) => {
+    let file = 0;
+    for (const token of row) {
+      if (/^[1-8]$/.test(token)) {
+        file += Number(token);
+      } else {
+        const square = String.fromCharCode(97+file) + String(8-rowIndex);
+        cells.push({square,piece:token,color:token===token.toUpperCase()?"w":"b"});
+        file += 1;
+      }
+    }
+    while (file < 8) {
+      cells.push({square:String.fromCharCode(97+file)+String(8-rowIndex),piece:null,color:null});
+      file += 1;
+    }
+  });
+  const map = new Map(cells.map(cell=>[cell.square,cell]));
+  return Array.from({length:64},(_,index)=>{
+    const square=String.fromCharCode(97+(index%8))+String(8-Math.floor(index/8));
+    return map.get(square) ?? {square,piece:null,color:null};
+  });
+}
 
 const colorClass: Record<Card["color"], string> = {
   red: "bg-[#FF5CA8]",
@@ -65,6 +115,8 @@ export default function ArcadeRoomPage() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [selectedChessSquare, setSelectedChessSquare] = useState("");
+  const [promotionPending, setPromotionPending] = useState<{from:string;to:string}|null>(null);
 
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/games/rooms/${roomId}`, { cache: "no-store" });
@@ -154,6 +206,78 @@ export default function ArcadeRoomPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const otherAction = async (action: "start"|"move"|"roll", extra: Record<string,unknown> = {}) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/games/rooms/${roomId}/action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extra })
+      });
+      const json = await response.json();
+      if (!response.ok) {
+        const reason = String(json.message || json.error || "");
+        const labels: Record<string,string> = {
+          ONLY_HOST_CAN_START: "Hanya host yang bisa memulai.",
+          GAME_NEEDS_2_TO_4_PLAYERS: "Game membutuhkan 2 sampai 4 pemain.",
+          CHESS_NEEDS_EXACTLY_2_PLAYERS: "Catur membutuhkan tepat 2 pemain. Atur kapasitas room menjadi 2.",
+          NOT_YOUR_TURN: "Belum giliranmu.",
+          ILLEGAL_CHESS_MOVE: "Langkah catur itu tidak sah.",
+          MOVE_A_TOKEN_FIRST: "Pindahkan token yang tersedia terlebih dahulu.",
+          ROLL_DICE_FIRST: "Lempar dadu dulu.",
+          TOKEN_MOVE_NOT_ALLOWED: "Token tersebut belum bisa dipindahkan.",
+          GAME_STATE_CHANGED: "Room berubah. Data sudah dimuat ulang."
+        };
+        const found = Object.keys(labels).find(key => reason.includes(key));
+        throw new Error(found ? labels[found] : reason || "Aksi permainan gagal.");
+      }
+      setSelectedChessSquare("");
+      setPromotionPending(null);
+      await refresh();
+      if (action === "start") setNotice("Permainan dimulai. Selamat bermain!");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Aksi gagal.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const chessColor = state.player_colors?.[currentUserId] ?? "";
+  const isMyChessTurn = Boolean(chessColor && chessColor === state.turn_color && !isFinished);
+  const chessBoard = state.fen ? fenSquares(state.fen) : [];
+  const ludoPositions = (state.positions ?? {}) as Record<string, number[] | number>;
+  const ownLudoTokens = Array.isArray(ludoPositions[currentUserId]) ? ludoPositions[currentUserId] as number[] : [-1,-1,-1,-1];
+  const ludoLegalTokens = state.legal_tokens ?? [];
+  const ludoTurnId = playerOrder[state.turn_index ?? 0] ?? "";
+  const isMyLudoTurn = ludoTurnId === currentUserId && !isFinished;
+  const snakeTurnId = playerOrder[state.turn_index ?? 0] ?? "";
+  const isMySnakeTurn = snakeTurnId === currentUserId && !isFinished;
+  const snakePositions = ludoPositions as Record<string, number[] | number>;
+
+  const chessSquareClick = (square: string, piece: string | null, pieceColor: "w"|"b"|null) => {
+    if (!isMyChessTurn || busy) return;
+    if (!selectedChessSquare) {
+      if (piece && pieceColor === chessColor) setSelectedChessSquare(square);
+      return;
+    }
+    if (piece && pieceColor === chessColor) {
+      setSelectedChessSquare(square);
+      return;
+    }
+    const selectedPiece = chessBoard.find(cell => cell.square === selectedChessSquare)?.piece;
+    const promotionRank = chessColor === "w" ? "8" : "1";
+    if (selectedPiece?.toLowerCase() === "p" && square.endsWith(promotionRank)) {
+      setPromotionPending({from:selectedChessSquare,to:square});
+      return;
+    }
+    void otherAction("move",{from:selectedChessSquare,to:square,promotion:"q"});
+  };
+
+  const performPromotion = (promotion:"q"|"r"|"b"|"n") => {
+    if (!promotionPending) return;
+    void otherAction("move",{...promotionPending,promotion});
   };
 
   if (loading) return <main className="grid min-h-screen place-items-center font-bold">Memuat room...</main>;
@@ -294,9 +418,161 @@ export default function ArcadeRoomPage() {
         )}
 
         {room.game_key !== "uno" && (
-          <section className="brutal-card mt-6 bg-white p-6">
-            <h2 className="text-2xl font-black">Lobby {room.game_key.replace("_"," ").toUpperCase()}</h2>
-            <p className="mt-2 text-sm text-zinc-600">Lobby dan sistem undangan sudah tersedia. Mesin aturan permainan ini masih dalam tahap pengerjaan.</p>
+          <section className="mt-6 space-y-5">
+            {state.phase !== "playing" && !isFinished && (
+              <div className="brutal-card bg-white p-5 sm:p-6">
+                <h2 className="text-2xl font-black">Meja {room.game_key.replace("_"," ").toUpperCase()}</h2>
+                <p className="mt-2 text-sm text-zinc-600">
+                  {room.game_key === "chess"
+                    ? "Catur membutuhkan tepat dua pemain. Host memulai permainan setelah kedua kursi terisi."
+                    : "Pemain dapat bergabung dari kode room. Host memulai permainan saat minimal dua pemain sudah masuk."}
+                </p>
+                {isHost && players.length >= 2 && (
+                  <button disabled={busy} onClick={() => otherAction("start")}
+                    className="mt-5 rounded-xl border-2 border-black bg-[#B8F34A] px-6 py-3 text-sm font-black shadow-[3px_3px_0_0_#171717] disabled:opacity-50">
+                    {busy ? "Memulai..." : "Mulai Permainan"}
+                  </button>
+                )}
+                {!isHost && <p className="mt-4 text-xs font-bold text-zinc-500">Menunggu host memulai...</p>}
+                {room.game_key === "chess" && players.length > 2 && <p className="mt-3 text-xs font-bold text-[#C0265A]">Kapasitas room berisi lebih dari dua pemain. Buat room Catur dengan kapasitas 2.</p>}
+              </div>
+            )}
+
+            {room.game_key === "chess" && state.phase === "playing" && (
+              <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">CHESS MATCH</p>
+                    <h2 className="mt-1 text-3xl font-black">{isFinished ? "Partai Selesai" : isMyChessTurn ? "Giliranmu" : "Lawan sedang berpikir"}</h2>
+                    <p className="mt-1 text-xs text-zinc-300">Kamu bermain sebagai {chessColor === "w" ? "Putih" : "Hitam"}.</p>
+                  </div>
+                  <span className="rounded-lg border-2 border-white/30 bg-black px-3 py-2 text-xs font-black">{state.result ? state.result.replace("_"," ").toUpperCase() : `REV. ${room.revision}`}</span>
+                </div>
+                <div className="mx-auto mt-5 grid max-w-[min(100%,34rem)] grid-cols-8 overflow-hidden rounded-xl border-4 border-black shadow-[5px_5px_0_0_#9747FF]">
+                  {chessBoard.map((cell,index) => {
+                    const light = (Math.floor(index/8)+index%8)%2===0;
+                    const selected = selectedChessSquare === cell.square;
+                    const last = state.last_move?.from === cell.square || state.last_move?.to === cell.square;
+                    return (
+                      <button key={cell.square} type="button" onClick={() => chessSquareClick(cell.square,cell.piece,cell.color)}
+                        className={`relative grid aspect-square place-items-center text-[clamp(1.45rem,6vw,3rem)] leading-none ${light ? "bg-[#F1E6D3] text-black" : "bg-[#916C54] text-white"} ${selected ? "outline outline-4 outline-[#FFE14A] outline-offset-[-4px]" : ""} ${last ? "ring-4 ring-inset ring-[#B8F34A]/70" : ""}`}>
+                        {cell.piece ? CHESS_GLYPHS[cell.piece] : ""}
+                        <span className="absolute bottom-0.5 right-0.5 text-[7px] font-black opacity-60">{cell.square}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {promotionPending && (
+                  <div className="mx-auto mt-4 max-w-[min(100%,34rem)] rounded-xl border-2 border-[#FFE14A] bg-[#2b2b2b] p-3">
+                    <p className="text-sm font-black">Pilih promosi pion:</p>
+                    <div className="mt-2 flex gap-2">
+                      {(["q","r","b","n"] as const).map(piece => <button key={piece} onClick={() => performPromotion(piece)} disabled={busy} className="flex-1 rounded-lg border-2 border-black bg-[#FFE14A] py-2 font-black text-black">{({q:"Ratu",r:"Benteng",b:"Gajah",n:"Kuda"})[piece]}</button>)}
+                    </div>
+                  </div>
+                )}
+                {state.result && <div className="mt-5 rounded-xl border-2 border-black bg-[#B8F34A] p-4 text-center font-black text-black">{state.winner === currentUserId ? "KAMU MENANG!" : state.winner ? "PUTIH / HITAM MENANG" : "HASIL SERI"}</div>}
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border-2 border-white/20 bg-white/5 p-3"><p className="text-xs font-black text-zinc-400">LANGKAH TERAKHIR</p><p className="mt-1 font-bold">{state.last_move?.san ?? "Belum ada"}</p></div>
+                  <div className="rounded-xl border-2 border-white/20 bg-white/5 p-3"><p className="text-xs font-black text-zinc-400">RIWAYAT LANGKAH</p><p className="mt-1 break-words text-xs">{(state.moves ?? []).slice(-12).join(" · ") || "Mulai partai"}</p></div>
+                </div>
+                <p className="mt-4 text-center text-[10px] text-zinc-400">Langkah, skak, rokade, en passant, promosi, dan hasil partai divalidasi di server.</p>
+              </div>
+            )}
+
+            {room.game_key === "ludo" && state.phase === "playing" && (
+              <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">LUDO MATCH</p><h2 className="mt-1 text-3xl font-black">{isFinished ? "Selesai" : isMyLudoTurn ? "Giliranmu" : "Menunggu giliran"}</h2></div>
+                  <span className="rounded-xl border-2 border-white/25 bg-black px-4 py-2 text-xs font-black">{state.last_roll ? `DADU: ${state.last_roll}` : "SIAP"}</span>
+                </div>
+                {isFinished && <div className="mt-4 rounded-xl border-2 border-black bg-[#B8F34A] p-4 text-center font-black text-black">{state.winner === currentUserId ? "KAMU MENANG!" : "PEMAIN LAIN MENANG"}</div>}
+                <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {players.map(player => {
+                    const tokens = Array.isArray(ludoPositions[player.user_id]) ? ludoPositions[player.user_id] as number[] : [-1,-1,-1,-1];
+                    const palette = ({red:"bg-[#FF5CA8]",blue:"bg-[#397BFF] text-white",yellow:"bg-[#FFE14A] text-black",green:"bg-[#B8F34A] text-black"} as Record<string,string>)[state.player_colors?.[player.user_id] ?? "red"];
+                    return <div key={player.user_id} className={`rounded-xl border-2 p-3 ${ludoTurnId === player.user_id ? "border-[#FFE14A] bg-white/10" : "border-white/20 bg-white/5"}`}>
+                      <p className="text-xs font-black">{player.user_id === currentUserId ? "KAMU" : `PEMAIN ${player.seat+1}`}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">{tokens.map((pos,index)=><span key={index} className={`grid size-8 place-items-center rounded-lg border-2 border-black text-xs font-black ${palette}`}>{pos < 0 ? "•" : pos === 57 ? "🏠" : pos}</span>)}</div>
+                    </div>;
+                  })}
+                </div>
+                <div className="mt-5 rounded-2xl border-2 border-white/20 bg-white/5 p-4">
+                  <p className="text-xs font-black tracking-widest text-[#B8F34A]">LINTASAN TOKEN</p>
+                  <div className="mt-3 grid grid-cols-6 gap-1 sm:grid-cols-10">
+                    {Array.from({length:58},(_,pos)=>{
+                      const marks=players.flatMap(player=>{
+                        const tokens=Array.isArray(ludoPositions[player.user_id])?ludoPositions[player.user_id] as number[]:[];
+                        return tokens.map((value,index)=>value===pos?{player,index,color:state.player_colors?.[player.user_id]??"red"}:null).filter(Boolean) as Array<{player:Player;index:number;color:string}>;
+                      });
+                      return <div key={pos} className={`relative grid aspect-square min-w-0 place-items-center rounded-md border border-white/15 ${pos===57?"bg-[#B8F34A] text-black":pos===0?"bg-[#FFE14A] text-black":"bg-black"}`}>
+                        <span className="text-[9px] font-black">{pos===0?"START":pos===57?"HOME":pos}</span>
+                        {marks.length>0&&<span className="absolute right-0 top-0 rounded-sm bg-white px-0.5 text-[7px] font-black text-black">{marks.map(m=>m.player.seat+1).join("")}</span>}
+                      </div>;
+                    })}
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <button disabled={!isMyLudoTurn || isFinished || busy || Boolean(state.awaiting_move)} onClick={() => otherAction("roll")}
+                      className="rounded-xl border-2 border-black bg-[#FFE14A] px-6 py-3 text-sm font-black text-black disabled:opacity-40">🎲 Lempar Dadu</button>
+                    <span className="text-xs text-zinc-300">{state.awaiting_move ? "Pilih token yang legal." : isMyLudoTurn ? "Lempar dadu untuk bergerak." : "Menunggu pemain lain."}</span>
+                  </div>
+                  {state.awaiting_move && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {ownLudoTokens.map((pos,index)=><button key={index} disabled={!ludoLegalTokens.includes(index)||busy} onClick={()=>otherAction("move",{token_index:index})}
+                        className="rounded-xl border-2 border-black bg-[#B8F34A] px-4 py-3 text-xs font-black text-black disabled:opacity-30">Pindahkan token {index+1} {pos===-1?"dari base":`dari ${pos}`}</button>)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {room.game_key === "snakes_ladders" && state.phase === "playing" && (
+              <div className="brutal-card bg-[#171717] p-4 text-white sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="text-xs font-black tracking-[.2em] text-[#B8F34A]">SNAKES & LADDERS</p><h2 className="mt-1 text-3xl font-black">{isFinished ? "Permainan Selesai" : isMySnakeTurn ? "Giliranmu" : "Menunggu pemain lain"}</h2></div>
+                  <span className="rounded-xl border-2 border-white/25 bg-black px-4 py-2 text-xs font-black">{state.last_roll ? `DADU: ${state.last_roll}` : "DADU BELUM DILEMPAR"}</span>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {players.map(player=>{
+                    const pos=typeof snakePositions[player.user_id]==="number"?snakePositions[player.user_id] as number:0;
+                    return <div key={player.user_id} className={`rounded-xl border-2 p-3 ${snakeTurnId===player.user_id?"border-[#FFE14A] bg-white/10":"border-white/20 bg-white/5"}`}>
+                      <p className="text-[10px] font-black">{player.user_id===currentUserId?"KAMU":`PEMAIN ${player.seat+1}`}</p>
+                      <p className="mt-1 text-2xl font-black">{pos}<span className="ml-1 text-xs">/100</span></p>
+                    </div>;
+                  })}
+                </div>
+                <div className="mt-5 grid grid-cols-10 gap-1 overflow-hidden rounded-xl border-4 border-black bg-black p-1">
+                  {SNAKE_BOARD.map(number=>{
+                    const occupants=players.filter(player=>(typeof snakePositions[player.user_id]==="number"?snakePositions[player.user_id]:0)===number);
+                    const special=SNAKE_CELLS[number]?"🐍":LADDER_CELLS[number]?"🪜":"";
+                    return <div key={number} className={`relative grid aspect-square min-w-0 place-items-center rounded-sm p-0.5 text-black ${number===100?"bg-[#B8F34A]":number===1?"bg-[#FFE14A]":(number+Math.floor(number/10))%2===0?"bg-[#F4E8D0]":"bg-[#B9A68A]"}`}>
+                      <span className="text-[clamp(8px,2.2vw,13px)] font-black">{number}</span>
+                      {special&&<span className="text-[clamp(8px,2vw,12px)]">{special}</span>}
+                      {occupants.length>0&&<span className="absolute bottom-0 right-0 rounded-sm bg-[#9747FF] px-0.5 text-[8px] font-black text-white">{occupants.map(player=>player.seat+1).join("")}</span>}
+                    </div>;
+                  })}
+                </div>
+                {state.last_action && <p className="mt-4 rounded-xl border-2 border-white/20 bg-white/5 p-3 text-xs text-zinc-200">{state.last_action.transition==="snake"?"Ular! Turun ke kotak bawah.":state.last_action.transition==="ladder"?"Tangga! Naik ke kotak lebih tinggi.":state.last_action.transition==="too_high"?"Angka dadu terlalu besar untuk mencapai 100.":state.last_action.die?`Dadu menunjukkan ${state.last_action.die}.`:"Permainan dimulai."}</p>}
+                {isFinished && <div className="mt-4 rounded-xl border-2 border-black bg-[#B8F34A] p-4 text-center font-black text-black">{state.winner===currentUserId?"KAMU MENANG!":"PEMAIN LAIN MENANG!"}</div>}
+                <button disabled={!isMySnakeTurn||isFinished||busy} onClick={()=>otherAction("roll")}
+                  className="mt-4 rounded-xl border-2 border-black bg-[#FFE14A] px-6 py-3 text-sm font-black text-black disabled:opacity-40">🎲 Lempar Dadu</button>
+              </div>
+            )}
+
+            {state.phase === "playing" && room.game_key === "chess" && players.length !== 2 && (
+              <p className="rounded-xl border-2 border-black bg-pink-100 p-3 text-sm font-bold">Catur membutuhkan tepat dua pemain dalam room ini.</p>
+            )}
+
+            {state.phase !== "playing" && !isFinished && (
+              <section className="brutal-card bg-white p-5">
+                <h3 className="text-xl font-black">Pemain di room</h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {Array.from({length:room.max_players},(_,seat)=>{
+                    const player=players.find(item=>item.seat===seat);
+                    return <div key={seat} className="rounded-xl border-2 border-black bg-zinc-50 p-4"><p className="text-xs font-black text-zinc-500">SEAT {seat+1}</p><p className="mt-2 break-all text-sm font-bold">{player?player.user_id===currentUserId?"Kamu":player.user_id.slice(0,8)+"…":"Menunggu pemain"}</p></div>;
+                  })}
+                </div>
+              </section>
+            )}
           </section>
         )}
 
