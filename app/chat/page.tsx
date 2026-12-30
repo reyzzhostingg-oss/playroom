@@ -9,7 +9,7 @@ type Message = { id: string; sender_id: string; body: string | null; reply_to: s
 type Call = { id: string; call_type: "voice" | "video"; status: "ringing" | "active" };
 type Poll = { id: string; question: string; options: { index: number; label: string; count: number }[]; total_votes: number; my_vote: number | null; created_at: string };
 type Streak = { current_count: number; best_count: number; last_activity_date: string };
-type ChatListMeta = { title: string; streak: number };
+type ChatListMeta = { title: string; streak: number; avatarUrl: string | null };
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🎉", "🔥"] as const;
 export default function ChatPage() {
   const router = useRouter();
@@ -60,7 +60,8 @@ export default function ChatPage() {
           : conversation.kind === "channel" ? "Channel Nexus" : "Grup Nexus");
       return [conversation.id, {
         title,
-        streak: Math.max(0, Number(streakJson.data?.current_count ?? 0))
+        streak: Math.max(0, Number(streakJson.data?.current_count ?? 0)),
+        avatarUrl: otherMember?.avatar_url ?? null
       }] as const;
     }));
     setChatListMeta(Object.fromEntries(nextMeta));
@@ -340,7 +341,7 @@ export default function ChatPage() {
           return <button key={conversation.id} onClick={() => setActive(conversation.id)}
             className={`flex w-full items-center gap-3 rounded-xl border border-violet-500/50 p-3 text-left text-sm font-bold transition ${selected ? "bg-violet-900/80 shadow-[0_0_14px_rgba(151,71,255,0.25)]" : "bg-[#100820] hover:bg-violet-950/60"}`}>
             <span className="grid size-10 shrink-0 place-items-center rounded-full border border-violet-500/60 bg-gradient-to-br from-[#4b168d] to-[#101c4d] text-lg text-white">
-              {conversation.kind === "channel" ? "📢" : conversation.kind === "group" ? "👥" : "💬"}
+              {meta?.avatarUrl && conversation.kind === "direct" ? <img src={meta.avatarUrl} alt="" className="size-full rounded-full object-cover" /> : conversation.kind === "channel" ? "📢" : conversation.kind === "group" ? "👥" : "💬"}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-white">{meta?.title || conversation.title || (conversation.kind === "direct" ? "Percakapan pribadi" : conversation.kind === "channel" ? "Channel Nexus" : "Grup Nexus")}</span>
