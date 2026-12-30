@@ -36,15 +36,16 @@ async function withSignedMedia(supabase: Awaited<ReturnType<typeof createClient>
   return { ...message, media_url: error ? null : data?.signedUrl ?? null };
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
+  const previewOnly = new URL(request.url).searchParams.get("preview") === "1";
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const { data, error } = await supabase.from("nexus_messages")
     .select("id,conversation_id,sender_id,body,reply_to,created_at,media_url,media_name,media_type,is_automated")
-    .eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
+    .eq("conversation_id", id).order("created_at", { ascending: !previewOnly }).limit(previewOnly ? 1 : 100);
   if (error) return NextResponse.json({ error: "MESSAGE_READ_FAILED", message: error.message }, { status: 403 });
 
   const messageIds = (data ?? []).map(message => message.id);
