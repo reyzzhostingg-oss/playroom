@@ -62,6 +62,7 @@ export default function CallRoomPage() {
     const queuedIce = new Map<string, RTCIceCandidateInit[]>();
     const offersInProgress = new Set<string>();
     let currentUserId = "";
+    let loadedCall: CallInfo | null = null;
 
     const sendSignal = async (signal: Signal) => {
       if (!channel || stopped) return;
@@ -151,19 +152,12 @@ export default function CallRoomPage() {
         const json = await response.json();
         if (!response.ok) throw new Error(json.message || json.error || "Panggilan tidak tersedia.");
         const info = json.data as CallInfo;
+        loadedCall = info;
         currentUserId = json.current_user_id as string;
         if (info.status === "ended" || info.status === "missed" || info.status === "rejected") {
           throw new Error("Panggilan ini sudah berakhir.");
         }
         setCall(info);
-
-        const joinResponse = await fetch(`/api/calls/${callId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "join" })
-        });
-        const joinJson = await joinResponse.json();
-        if (!joinResponse.ok) throw new Error(joinJson.message || joinJson.error || "Tidak dapat bergabung ke panggilan.");
 
         try {
           const iceResponse = await fetch("/api/calls/ice-servers", { cache: "no-store" });
@@ -186,6 +180,19 @@ export default function CallRoomPage() {
           stream.getTracks().forEach(track => track.stop());
           return;
         }
+
+        // Accept a call only after this device has granted the requested media permissions.
+        const joinResponse = await fetch(`/api/calls/${callId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "join" })
+        });
+        const joinJson = await joinResponse.json();
+        if (!joinResponse.ok) {
+          stream.getTracks().forEach(track => track.stop());
+          throw new Error(joinJson.message || joinJson.error || "Tidak dapat bergabung ke panggilan.");
+        }
+
         setLocalStream(stream);
         setStatus("Menunggu peserta lain...");
         supabase = createClient();
@@ -247,6 +254,15 @@ export default function CallRoomPage() {
             }
           });
       } catch (err) {
+        stream?.getTracks().forEach(track => track.stop());
+        setLocalStream(null);
+        if (loadedCall?.started_by === currentUserId && !stopped) {
+          await fetch(`/api/calls/${callId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "end" })
+          }).catch(() => undefined);
+        }
         setError(err instanceof Error ? err.message : "Panggilan gagal dimulai.");
         setStatus("Tidak tersambung");
       }
