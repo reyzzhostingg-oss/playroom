@@ -119,11 +119,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
             required placeholder="Gunakan email yang aktif" autoComplete="email" />
         </span>
       </label>
-      <label className="nexus-auth-field">
+      <div className="nexus-auth-field">
         <LockKeyhole size={23} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="nexus-auth-field-label">Password</span>
-          <input className="nexus-auth-input" type={showPassword ? "text" : "password"} value={password}
+          <label htmlFor="nexus-password" className="nexus-auth-field-label">Password</label>
+          <input id="nexus-password" className="nexus-auth-input" type={showPassword ? "text" : "password"} value={password}
             onChange={event => setPassword(event.target.value)} minLength={8} required
             placeholder="Minimal 8 karakter"
             autoComplete={mode === "login" ? "current-password" : "new-password"} />
@@ -132,13 +132,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
           aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}>
           {showPassword ? <EyeOff size={21} /> : <Eye size={21} />}
         </button>
-      </label>
+      </div>
       {mode === "register" && (
-        <label className="nexus-auth-field">
+        <div className="nexus-auth-field">
           <LockKeyhole size={23} aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="nexus-auth-field-label">Konfirmasi Password</span>
-            <input className="nexus-auth-input" type={showConfirm ? "text" : "password"} value={passwordConfirm}
+            <label htmlFor="nexus-password-confirm" className="nexus-auth-field-label">Konfirmasi Password</label>
+            <input id="nexus-password-confirm" className="nexus-auth-input" type={showConfirm ? "text" : "password"} value={passwordConfirm}
               onChange={event => setPasswordConfirm(event.target.value)} minLength={8} required
               placeholder="Masukkan kembali password" autoComplete="new-password" />
           </span>
@@ -146,7 +146,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             aria-label={showConfirm ? "Sembunyikan konfirmasi password" : "Tampilkan konfirmasi password"}>
             {showConfirm ? <EyeOff size={21} /> : <Eye size={21} />}
           </button>
-        </label>
+        </div>
       )}
       {mode === "register" && (
         <label className="nexus-auth-consent">
