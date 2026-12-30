@@ -1,0 +1,76 @@
+name: Build NEXUS CHAT Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'HTTPS URL of the deployed NEXUS CHAT website'
+        required: true
+        default: 'https://playroom-eta.vercel.app'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      NEXUS_WEB_URL: ${{ github.event.inputs.app_url || vars.NEXUS_WEB_URL || 'https://playroom-eta.vercel.app' }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate deployed NEXUS CHAT URL
+        run: |
+          node --input-type=module <<'NODE'
+          const url = process.env.NEXUS_WEB_URL;
+          if (!url || !url.startsWith('https://')) {
+            throw new Error('NEXUS_WEB_URL must be a deployed HTTPS URL.');
+          }
+          const response = await fetch(url, { redirect: 'follow' });
+          if (!response.ok) throw new Error(`NEXUS_WEB_URL returned HTTP ${response.status}.`);
+          const html = await response.text();
+          if (!html.toLowerCase().includes('nexus chat')) {
+            throw new Error('The deployed URL does not appear to serve NEXUS CHAT.');
+          }
+          console.log(`Verified deployed app: ${response.url}`);
+          NODE
+
+      - name: Prepare Capacitor fallback directory
+        run: |
+          mkdir -p www
+          printf '%s\\n' '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>NEXUS CHAT connection required. Reopen when the server is online.</body></html>' > www/index.html
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-chat-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

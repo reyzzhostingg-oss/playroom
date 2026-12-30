@@ -1,0 +1,1 @@
+This directory is populated with a minimal Capacitor entry document during the Android CI build. The installed APK loads the deployed NEXUS CHAT web application over HTTPS.

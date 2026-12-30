@@ -1,0 +1,117 @@
+name: NEXUS CHAT CI
+on:
+  push:
+    branches: [nexus-chat-foundation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_android:
+        description: Build Android APK only after the full feature and QA checklist is approved
+        required: true
+        type: boolean
+        default: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Dependency security audit report
+        if: always()
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const r=require("./npm-audit.json"); const v=r.metadata?.vulnerabilities ?? {}; console.log(JSON.stringify({info:v.info??0,low:v.low??0,moderate:v.moderate??0,high:v.high??0,critical:v.critical??0},null,2));'
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-dependency-audit
+          path: npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Functions
+        run: deno check --no-lock supabase/functions/nexus-game-action/index.ts
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
+      - name: Smoke test production routes
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 > /tmp/nexus-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/login >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          for route in / /login /register /reset-password /maintenance /dashboard /profile /settings /chat /channels /friends /stories /calls /arcade /communities /tournaments /notifications /missions /achievements /leaderboard /progress /ai /admin /admin/audit /admin/economy /admin/games /admin/reports /admin/roles /admin/users; do
+            status=$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000$route")
+            if [ "$status" -lt 200 ] || [ "$status" -ge 400 ]; then
+              echo "Route $route returned HTTP $status"
+              cat /tmp/nexus-next.log
+              exit 1
+            fi
+            echo "PASS $route ($status)"
+          done
+
+  android-apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_android == true && vars.NEXUS_RELEASE_QA_APPROVED == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXUS_WEB_URL: ${{ vars.NEXUS_WEB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate release configuration
+        run: test -n "$NEXUS_WEB_URL"
+      - name: Prepare Capacitor web directory
+        run: |
+          mkdir -p www
+          printf '%s\\n' '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>Opening NEXUS CHAT…</body></html>' > www/index.html
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-chat-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
