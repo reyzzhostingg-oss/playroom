@@ -62,8 +62,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "INVALID_INPUT", details: parsed.error.flatten() }, { status: 400 });
   }
   const mediaPath = parsed.data.media_url;
-  if (mediaPath && !mediaPath.startsWith(`${id}/${user.id}/`)) {
-    return NextResponse.json({ error: "MEDIA_PATH_NOT_OWNED" }, { status: 403 });
+  if (mediaPath) {
+    if (!mediaPath.startsWith(`${id}/${user.id}/`)) {
+      return NextResponse.json({ error: "MEDIA_PATH_NOT_OWNED" }, { status: 403 });
+    }
+    const { error: mediaError } = await supabase.storage.from("chat-media").createSignedUrl(mediaPath, 60);
+    if (mediaError) {
+      return NextResponse.json({ error: "MEDIA_NOT_FOUND_OR_NOT_ACCESSIBLE" }, { status: 400 });
+    }
   }
 
   const { data, error } = await supabase.from("nexus_messages").insert({
