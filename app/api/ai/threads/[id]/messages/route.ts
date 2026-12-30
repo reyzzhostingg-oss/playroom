@@ -75,7 +75,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-6.3-astra",
+        model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
+        reasoning: { effort: "medium" },
         instructions: AI_INSTRUCTIONS,
         input,
         max_output_tokens: 700,
