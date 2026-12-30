@@ -13,6 +13,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (error) return NextResponse.json({ error: "ROOM_READ_FAILED", message: error.message }, { status: 403 });
   if (!room) return NextResponse.json({ error: "ROOM_NOT_FOUND" }, { status: 404 });
 
+  const { data: membership, error: membershipError } = await supabase.from("nexus_game_players")
+    .select("user_id").eq("room_id", id).eq("user_id", user.id).maybeSingle();
+  if (membershipError) return NextResponse.json({ error: "ROOM_ACCESS_CHECK_FAILED" }, { status: 500 });
+  const isRoomPlayer = Boolean(membership) || room.created_by === user.id;
+  if (!room.is_public && !isRoomPlayer) {
+    return NextResponse.json({ error: "PRIVATE_ROOM_ACCESS_DENIED" }, { status: 403 });
+  }
+
   const { data: players, error: playersError } = await supabase.from("nexus_game_players")
     .select("user_id,seat,joined_at").eq("room_id", id).order("seat");
   if (playersError) return NextResponse.json({ error: "PLAYER_LIST_FAILED", message: playersError.message }, { status: 403 });
