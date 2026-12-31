@@ -1,0 +1,53 @@
+name: NEXUS CHAT Native V2 CI
+
+on:
+  push:
+    branches: [native/flutter-node-v2]
+    paths:
+      - "native-v2/**"
+      - ".github/workflows/nexus-native-v2.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "native-v2/**"
+      - ".github/workflows/nexus-native-v2.yml"
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-v2/backend_api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: native-v2/backend_api/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Build NestJS API
+        run: npm run build
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-v2/mobile_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform scaffolding
+        run: flutter create --project-name nexus_chat --org com.nexuschat --platforms=android .
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget tests
+        run: flutter test
