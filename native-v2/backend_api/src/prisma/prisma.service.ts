@@ -11,7 +11,12 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   async onModuleInit(): Promise<void> {
-    await this.$connect();
+    // Vercel creates request-driven function instances. Do not fail the entire
+    // API cold start when the database has not been configured yet.
+    // When DATABASE_URL is present, establish the connection during startup.
+    if (process.env.DATABASE_URL) {
+      await this.$connect();
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
