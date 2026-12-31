@@ -11,7 +11,13 @@ export async function GET(){
  const ids=[...new Set((requests??[]).map(r=>r.sender_id===user.id?r.receiver_id:r.sender_id))];
  const {data:profiles,error:profileError}=ids.length?await supabase.from("nexus_profiles").select("id,username,display_name,avatar_url,bio").in("id",ids):{data:[],error:null};
  if(profileError)return NextResponse.json({error:"FRIEND_PROFILES_FAILED",message:profileError.message},{status:500});
- const profileById=new Map((profiles??[]).map(p=>[p.id,p]));
+ const signedProfiles=await Promise.all((profiles??[]).map(async p=>{
+  const path=p.avatar_url?.startsWith(`${p.id}/`)?p.avatar_url:null;
+  if(!path)return p;
+  const {data:signed}=await supabase.storage.from("avatars").createSignedUrl(path,60*60);
+  return {...p,avatar_url:signed?.signedUrl??null};
+ }));
+ const profileById=new Map(signedProfiles.map(p=>[p.id,p]));
  const friends=(requests??[]).filter(r=>r.status==="accepted").map(r=>profileById.get(r.sender_id===user.id?r.receiver_id:r.sender_id)).filter(Boolean);
  const enrichedRequests=(requests??[]).map(r=>({...r,direction:r.receiver_id===user.id?"incoming":"outgoing",other_profile:profileById.get(r.sender_id===user.id?r.receiver_id:r.sender_id)??null}));
  return NextResponse.json({friends,requests:enrichedRequests});

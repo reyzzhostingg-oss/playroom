@@ -20,6 +20,10 @@ a { -webkit-tap-highlight-color: transparent; }
 .nexus-layout { min-height: 100vh; color: #fff; background: radial-gradient(ellipse at 72% 12%, #351064 0, #10051f 42%, #070313 100%); }
 .nexus-sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: 224px; display:flex; flex-direction:column; padding:14px 12px; background:linear-gradient(180deg,#10051f,#080313 72%); border-right:2px solid #4f0e9b; box-shadow:8px 0 32px #0008; }
 .nexus-brand { min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-decoration:none; border-bottom:1px solid #4e2378; margin-bottom:12px; }
+
+.nexus-sidebar-logo { width:68px; height:68px; border:1px solid #8627d2; border-radius:17px; box-shadow:0 0 18px #8b1cdb66; }
+.nexus-sidebar-tagline { color:#a991c8; font-size:9px; font-weight:800; letter-spacing:.05em; }
+
 .nexus-brand-mark { display:grid; place-items:center; width:68px; height:68px; color:#fff; font-size:58px; line-height:1; font-weight:1000; font-style:italic; text-shadow:3px 3px 0 #7e12e9,-2px -2px 0 #b66aff; transform:skew(-8deg); }
 .nexus-brand-name { font-weight:1000; letter-spacing:-.7px; font-size:22px; color:#fff; }
 .nexus-brand-name b { color:#c12cff; }
@@ -33,6 +37,12 @@ a { -webkit-tap-highlight-color: transparent; }
 .nexus-premium a { display:flex; justify-content:space-between; align-items:center; background:#ffe14a; color:#160b2d; text-decoration:none; padding:9px 11px; border-radius:10px; font-size:12px; font-weight:1000; }
 .nexus-main { min-height:100vh; margin-left:224px; }
 .nexus-topbar { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 24px; position:sticky; top:0; z-index:30; background:#0b041beF; border-bottom:1px solid #4f1685; backdrop-filter:blur(16px); }
+
+.nexus-topbar-logo { width:48px; height:48px; flex:0 0 auto; border:1px solid #8627d2; border-radius:13px; box-shadow:0 0 15px #8b1cdb66; }
+.nexus-topbar-wordmark { display:flex; flex-direction:column; color:#fff; font-size:clamp(16px,3vw,22px); font-weight:1000; letter-spacing:-.04em; line-height:1.05; white-space:nowrap; }
+.nexus-topbar-wordmark b { display:inline; color:#c12cff; }
+.nexus-topbar-wordmark small { margin-top:4px; color:#ddd0f3; font-size:10px; font-weight:700; letter-spacing:0; }
+
 .nexus-topbar-title { display:flex; align-items:center; gap:10px; color:#d8c7f5; font-size:11px; letter-spacing:.18em; font-weight:900; }
 .nexus-live-dot { width:8px; height:8px; border-radius:50%; background:#39ef77; box-shadow:0 0 10px #39ef77; }
 .nexus-topbar-actions { display:flex; align-items:center; gap:10px; }
@@ -40,6 +50,17 @@ a { -webkit-tap-highlight-color: transparent; }
 .nexus-wallet small { color:#b9a4d6; font-size:10px; }
 .wallet-coin { color:#ffe14a; font-size:20px; }
 .nexus-icon-button { width:42px; padding:0; }
+.nexus-mobile-nav { display:none; }
+
+.nexus-notification-button { position:relative; }
+.nexus-notification-count { position:absolute; top:-6px; right:-6px; display:grid; min-width:19px; height:19px; place-items:center; padding:0 4px; border:1px solid #ff9abf; border-radius:99px; background:#e11d65; color:#fff; font-size:10px; font-weight:1000; box-shadow:0 0 11px #e11d6577; }
+.nexus-mobile-menu { position:fixed; z-index:55; inset:0; display:flex; justify-content:flex-end; padding:68px 12px 90px; background:#05020dcc; backdrop-filter:blur(7px); }
+.nexus-mobile-menu-panel { width:min(100%,410px); height:max-content; max-height:100%; overflow:auto; padding:15px; border:1px solid #7621c8; border-radius:22px; background:linear-gradient(145deg,#1b0b33,#080414); box-shadow:0 15px 55px #000b,0 0 25px #8717dc33; }
+
+.nexus-mobile-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#b9a5d4; text-decoration:none; font-size:9px; font-weight:900; }
+.nexus-mobile-link.active { color:#e879f9; }
+.nexus-mobile-link.active svg { filter:drop-shadow(0 0 7px #c026d3); }
+.nexus-mobile-add { width:46px; height:46px; justify-self:center; align-self:center; border:1px solid #e879f9; border-radius:50%; background:linear-gradient(135deg,#b829ff,#5b0ab8); color:#fff; box-shadow:0 0 17px #981eff88; }
 .nexus-page-content { min-height:calc(100vh - 72px); padding:18px; }
 .nexus-page-content main { background:transparent !important; color:#fff !important; }
 .nexus-page-content .brutal-card { background:linear-gradient(145deg,#1d0d39,#100820) !important; color:#fff !important; border:2px solid #7117d9 !important; border-radius:17px !important; box-shadow:0 0 0 1px #3d1468,0 8px 24px #0006,0 0 18px #7117d933 !important; }
@@ -64,23 +85,97 @@ a { -webkit-tap-highlight-color: transparent; }
   .nexus-brand { min-height:90px; }
   .nexus-brand-mark { width:48px; height:48px; font-size:43px; }
   .nexus-brand-name { font-size:10px; }
+  .nexus-sidebar-logo { width:46px; height:46px; border-radius:12px; }
+  .nexus-sidebar-tagline { display:none; }
   .nexus-nav-link { justify-content:center; padding:10px 4px; }
   .nexus-nav-link span,.nexus-premium { display:none; }
   .nexus-main { margin-left:76px; }
   .nexus-page-content { padding:12px; }
 }
 @media (max-width: 560px) {
-  .nexus-sidebar { inset:auto 0 0; width:100%; height:66px; padding:5px 6px; border-right:0; border-top:2px solid #6415a7; }
-  .nexus-brand,.nexus-premium { display:none; }
-  .nexus-nav { display:flex; align-items:center; justify-content:space-around; overflow-x:auto; overflow-y:hidden; }
-  .nexus-nav-link { flex:0 0 48px; min-height:48px; }
-  .nexus-main { margin-left:0; padding-bottom:66px; }
-  .nexus-topbar { min-height:58px; padding:8px 10px; }
-  .nexus-topbar-title { font-size:9px; }
+  .nexus-sidebar { display:none; }
+  .nexus-mobile-nav {
+    position:fixed; z-index:60; inset:auto 0 0; display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px;
+    height:calc(72px + env(safe-area-inset-bottom));
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    background:#090319ed; border-top:1px solid #6a1db3;
+    box-shadow:0 -8px 26px #0009; backdrop-filter:blur(18px);
+  }
+  .nexus-main { margin-left:0; padding-bottom:calc(78px + env(safe-area-inset-bottom)); }
+  .nexus-topbar { min-height:56px; padding:7px 10px; }
+  .nexus-topbar-title { font-size:10px; letter-spacing:.08em; gap:7px; }
   .nexus-topbar-actions { gap:5px; }
-  .nexus-wallet { min-height:34px; padding:5px 7px; gap:4px; font-size:12px; }
-  .nexus-wallet small { display:none; }
-  .nexus-icon-button { width:34px; min-height:34px; }
-  .nexus-page-content { padding:8px; }
+  .nexus-icon-button { width:35px; min-height:35px; }
+  .nexus-page-content { padding:8px 10px 18px; }
+  .nexus-mobile-link { min-width:0; }
 }
+
+/* Neon authentication screens */
+.nexus-auth-screen {
+  position:relative; isolation:isolate; min-height:100svh; overflow:hidden;
+  padding:22px 16px calc(28px + env(safe-area-inset-bottom));
+  color:#fff; background:radial-gradient(ellipse at 50% 28%,#1b0933 0%,#090319 54%,#05020d 100%);
+}
+.nexus-auth-corner { position:absolute; z-index:-1; pointer-events:none; width:220px; height:220px; opacity:.95; }
+.nexus-auth-corner-top { top:-120px; left:-110px; transform:rotate(40deg); background:linear-gradient(135deg,#8b00ff 0 48%,#2166ff 48% 64%,transparent 64%); clip-path:polygon(0 0,100% 0,45% 100%,0 68%); }
+.nexus-auth-corner-bottom { right:-110px; bottom:-120px; transform:rotate(220deg); background:linear-gradient(135deg,#8b00ff 0 38%,#ff36b8 38% 60%,#ffe14a 60% 71%,transparent 71%); clip-path:polygon(0 0,100% 0,45% 100%,0 68%); }
+.nexus-auth-wrap { position:relative; width:min(100%,540px); margin:0 auto; }
+.nexus-auth-back { display:grid; place-items:center; width:44px; height:44px; border:1px solid #5d3090; border-radius:15px; color:white; text-decoration:none; background:#150b28; box-shadow:0 0 16px #6b21a533; }
+.nexus-auth-heading { margin:8px auto 0; text-align:center; }
+.nexus-auth-kicker { margin:0 0 5px; color:#c084fc; font-size:9px; font-weight:900; letter-spacing:.22em; }
+.nexus-auth-heading h1 { margin:0; font-size:clamp(30px,8vw,42px); font-weight:1000; letter-spacing:-.04em; }
+.nexus-auth-heading h1 span { color:#c026ff; }
+.nexus-auth-heading p { max-width:320px; margin:7px auto 0; color:#c9bddf; font-size:13px; line-height:1.45; }
+.nexus-auth-art { display:flex; align-items:center; justify-content:center; gap:5px; min-height:190px; margin:2px auto -3px; }
+.nexus-auth-mascot { width:54%; max-width:270px; height:auto; filter:drop-shadow(0 0 15px #811bda44); }
+.nexus-auth-brand { display:flex; width:46%; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.nexus-auth-brand img { width:clamp(68px,21vw,104px); height:auto; filter:drop-shadow(0 0 16px #8a2be766); }
+.nexus-auth-brand strong { margin-top:5px; font-size:clamp(17px,4vw,24px); font-weight:1000; letter-spacing:-.05em; white-space:nowrap; }
+.nexus-auth-brand strong span { color:#c026ff; }
+.nexus-auth-brand small { margin-top:2px; color:#e5d8fa; font-size:clamp(8px,2.2vw,11px); font-weight:800; white-space:nowrap; }
+.nexus-auth-brand i { width:72%; height:3px; margin-top:8px; border-radius:99px; background:linear-gradient(90deg,transparent,#ffe14a,transparent); }
+.nexus-auth-card { padding:19px 15px 20px; border:1px solid #38245a; border-radius:27px; background:linear-gradient(145deg,#10091fef,#080510f5); box-shadow:0 12px 38px #0008,0 0 26px #7412cf1a,inset 0 1px 0 #ffffff0b; }
+.nexus-auth-form { display:grid; gap:12px; }
+.nexus-auth-field { display:flex; min-width:0; min-height:70px; align-items:center; gap:13px; padding:10px 14px; border:1px solid #49316c; border-radius:22px; background:linear-gradient(135deg,#1b142c,#100b1d); color:#f5edff; box-shadow:inset 0 1px 0 #ffffff08; }
+.nexus-auth-field > svg { flex:0 0 auto; color:#f0e8ff; }
+.nexus-auth-field-label { display:block; margin-bottom:2px; color:#f9f4ff; font-size:13px; font-weight:900; }
+.nexus-auth-input { display:block; width:100%; min-width:0; border:0; outline:0; color:#e8ddfb; background:transparent; font-size:12px; font-weight:600; }
+.nexus-auth-input::placeholder { color:#a99cbe; opacity:1; }
+.nexus-auth-input:focus-visible { outline:0; }
+.nexus-auth-field:focus-within { border-color:#a855f7; box-shadow:0 0 0 2px #a855f733,0 0 17px #7e22ce22; }
+.nexus-auth-eye { display:grid; width:32px; height:36px; flex:0 0 auto; place-items:center; border:0; background:transparent; color:#c9b5e6; cursor:pointer; }
+.nexus-auth-consent { display:flex; align-items:flex-start; gap:11px; padding:3px 5px; color:#f2eaff; font-size:12px; font-weight:700; line-height:1.55; }
+.nexus-auth-consent input { width:21px; height:21px; flex:0 0 auto; margin:2px 0 0; accent-color:#a000ff; }
+.nexus-auth-consent a,.nexus-auth-link,.nexus-auth-switch a { color:#d42cff; font-weight:900; text-decoration:underline; text-underline-offset:3px; }
+.nexus-auth-link { border:0; padding:0; background:transparent; font-size:11px; cursor:pointer; }
+.nexus-auth-primary { display:flex; min-height:58px; align-items:center; justify-content:center; gap:10px; padding:12px 18px; border:1px solid #d348ff; border-radius:20px; background:linear-gradient(100deg,#7900d8,#b500fa 56%,#8c16e8); color:white; font-weight:1000; font-size:17px; box-shadow:0 5px 20px #8d11cf55,inset 0 1px 0 #ffffff30; cursor:pointer; }
+.nexus-auth-primary span { margin-left:auto; font-size:27px; line-height:1; }
+.nexus-auth-primary:disabled,.nexus-auth-google:disabled { opacity:.55; cursor:not-allowed; }
+.nexus-auth-divider { display:flex; align-items:center; gap:13px; color:#d3c6e6; font-size:12px; font-weight:800; text-transform:lowercase; }
+.nexus-auth-divider::before,.nexus-auth-divider::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,transparent,#624282,transparent); }
+.nexus-auth-google { display:flex; min-height:55px; align-items:center; gap:13px; padding:10px 17px; border:1px solid #49316c; border-radius:20px; background:linear-gradient(135deg,#1c152e,#110b1d); color:#fff; font-size:14px; font-weight:900; cursor:pointer; }
+.nexus-google-g { display:grid; width:28px; height:28px; place-items:center; border-radius:50%; background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 45%,#fbbc05 45% 68%,#ea4335 68% 85%,#4285f4 85%); color:white; font-size:19px; font-weight:1000; text-shadow:0 1px 2px #111; }
+.nexus-auth-switch { margin:8px 0 0; color:#e7dff2; text-align:center; font-size:12px; }
+.nexus-auth-switch a { margin-left:5px; }
+.nexus-auth-alert,.nexus-auth-notice { padding:11px 13px; border:1px solid #b13c80; border-radius:13px; background:#38142e; color:#fff; font-size:12px; font-weight:700; }
+.nexus-auth-notice { border-color:#6b9c42; background:#172e1e; }
+.nexus-auth-footnote { margin:15px 0 0; color:#9583b1; text-align:center; font-size:9px; font-weight:900; letter-spacing:.16em; }
+.nexus-auth-footnote span { color:#d12bff; }
+@media (min-width:720px) {
+  .nexus-auth-screen { display:grid; place-items:center; padding:35px 18px; }
+  .nexus-auth-wrap { width:min(100%,620px); }
+  .nexus-auth-card { padding:24px 26px; }
+  .nexus-auth-field { min-height:76px; }
+  .nexus-auth-art { min-height:215px; }
+}
+@media (max-width:390px) {
+  .nexus-auth-screen { padding-left:12px; padding-right:12px; }
+  .nexus-auth-card { padding:15px 11px; border-radius:23px; }
+  .nexus-auth-field { min-height:65px; padding:8px 11px; gap:10px; border-radius:19px; }
+  .nexus-auth-field-label { font-size:12px; }
+  .nexus-auth-input { font-size:11px; }
+  .nexus-auth-primary { min-height:54px; font-size:15px; }
+}
+
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
