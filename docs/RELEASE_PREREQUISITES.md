@@ -50,6 +50,7 @@ Di Supabase Dashboard, buka pengaturan Auth/Password Security dan aktifkan **Lea
 - Uji dengan akun uji terpisah: daftar, verifikasi email, login Google, reset password, chat, grup, media, Story, misi, achievement, leaderboard, panggilan, dan setiap game.
 - Uji akses negatif: akun tanpa role tidak boleh membuka endpoint admin; anggota tidak boleh membaca kartu UNO privat milik pemain lain.
 - Uji panggilan suara/video pada dua perangkat dan jaringan berbeda. STUN saja tidak menjamin koneksi di semua jaringan; konfigurasi TURN perlu diuji.
-- Pastikan Nexus AI membalas setelah `OPENAI_API_KEY` dipasang.\n- Uji push notification setelah VAPID public key dan Edge Function secrets terpasang.
+- Pastikan Nexus AI membalas setelah `OPENAI_API_KEY` dipasang.
+- Uji push notification setelah VAPID public key dan Edge Function secrets terpasang.
 - Pastikan URL production yang dimasukkan ke `NEXUS_WEB_URL` dapat diakses pengguna tanpa Vercel SSO/Deployment Protection. Jangan mematikan proteksi deployment tanpa memastikan domain production yang aman dan memang ditujukan untuk publik.
 - APK hanya boleh dibuat setelah seluruh tes di atas lulus. APK Capacitor saat ini merupakan pembungkus website dan membutuhkan koneksi internet; aplikasi tidak berfungsi offline sebagai native app.
