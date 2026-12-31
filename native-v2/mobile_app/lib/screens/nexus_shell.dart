@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/nexus_theme.dart';
 import '../widgets/brutal_notch.dart';
 import '../widgets/brutal_tab_bar.dart';
