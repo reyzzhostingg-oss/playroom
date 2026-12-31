@@ -12,6 +12,10 @@ on:
       - "native-v2/**"
       - ".github/workflows/nexus-native-v2.yml"
 
+concurrency:
+  group: nexus-native-v2-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
