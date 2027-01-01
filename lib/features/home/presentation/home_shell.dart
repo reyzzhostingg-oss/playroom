@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../theme/nexus_theme.dart';
+import '../../chat/presentation/chat_list_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -37,7 +38,7 @@ class _HomeShellState extends State<HomeShell> {
             IconButton(tooltip: 'Keluar', onPressed: _signOut, icon: const Icon(Icons.logout_rounded)),
           ])),
         Expanded(child: Padding(padding: const EdgeInsets.all(18),
-          child: ClipRRect(borderRadius: BorderRadius.circular(28),
+          child: _index == 0 ? const ChatListScreen() : ClipRRect(borderRadius: BorderRadius.circular(28),
             child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Container(width: double.infinity, padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .065),
