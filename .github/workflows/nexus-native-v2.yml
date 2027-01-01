@@ -51,6 +51,16 @@ jobs:
         run: flutter create --project-name nexus_chat --org com.nexuschat --platforms=android .
       - name: Resolve packages
         run: flutter pub get
+      - name: Generate launcher icons from NEXUS brand asset
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p assets/generated
+          rsvg-convert -w 48 -h 48 assets/images/nexus_chat_icon.svg > android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          rsvg-convert -w 72 -h 72 assets/images/nexus_chat_icon.svg > android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          rsvg-convert -w 96 -h 96 assets/images/nexus_chat_icon.svg > android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          rsvg-convert -w 144 -h 144 assets/images/nexus_chat_icon.svg > android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          rsvg-convert -w 192 -h 192 assets/images/nexus_chat_icon.svg > android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
       - name: Analyze
         run: flutter analyze
       - name: Widget tests
