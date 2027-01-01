@@ -90,7 +90,7 @@ class _HeroCard extends StatelessWidget {
       boxShadow: const [BoxShadow(color: NexusColors.black, offset: Offset(6, 6), blurRadius: 0)],
     ),
     child: Stack(children: [
-      Positioned(right: -12, top: -17, child: Transform.rotate(angle: 0.25, child: const Icon(Icons.bolt_rounded, size: 115, color: Color(0x339FFFFFF)))),
+      Positioned(right: -12, top: -17, child: Transform.rotate(angle: 0.25, child: const Icon(Icons.bolt_rounded, size: 115, color: Color(0x33FFFFFF)))),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: NexusColors.lime, borderRadius: BorderRadius.circular(7), border: Border.all(color: NexusColors.black, width: 1.5)),
