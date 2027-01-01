@@ -12,10 +12,26 @@ class HomeDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('YOUR SPACE.\nYOUR PEOPLE.',
-            style: TextStyle(color: NexusColors.white, fontSize: 31,
-              height: 1.02, fontWeight: FontWeight.w900, letterSpacing: -1.1)),
-          const SizedBox(height: 12),
+          Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Image.asset('assets/images/nexus_chat_icon.svg',
+                width: 64, height: 64, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 13),
+            const Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('NEXUS CHAT', style: TextStyle(color: NexusColors.white,
+                  fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
+                SizedBox(height: 4),
+                Text('YOUR SPACE. YOUR PEOPLE.',
+                  style: TextStyle(color: NexusColors.muted, fontSize: 10,
+                    fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              ],
+            )),
+          ]),
+          const SizedBox(height: 14),
           const Text('Chat, connect, and play in one place.',
             style: TextStyle(color: NexusColors.muted, fontSize: 14)),
           const SizedBox(height: 22),
