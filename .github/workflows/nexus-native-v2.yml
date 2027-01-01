@@ -55,3 +55,13 @@ jobs:
         run: flutter analyze
       - name: Widget tests
         run: flutter test
+      - name: Build Android debug APK
+        run: flutter build apk --debug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-chat-android-debug
+          path: native-v2/mobile_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
