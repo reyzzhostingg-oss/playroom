@@ -76,7 +76,7 @@ jobs:
       - name: Package clean source only
         run: |
           cd ..
-          tar -czf ../nexus-chat-source.tar.gz \
+          tar -czf nexus-chat-source.tar.gz \
             --exclude='*/.dart_tool' \
             --exclude='*/build' \
             --exclude='*/.gradle' \
