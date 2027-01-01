@@ -2,8 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/nexus_theme.dart';
 import '../widgets/brutal_notch.dart';
 import '../widgets/brutal_tab_bar.dart';
-import 'empty_feature_screen.dart';
+import '../features/streak/streak_page.dart';
+import 'arcade_page.dart';
+import 'chat_page.dart';
+import 'communities_page.dart';
 import 'home_dashboard.dart';
+import 'profile_page.dart';
 
 class NexusShell extends StatefulWidget {
   const NexusShell({super.key});
@@ -15,18 +19,16 @@ class NexusShell extends StatefulWidget {
 class _NexusShellState extends State<NexusShell> {
   int _selectedIndex = 0;
 
-  static const _titles = ['Home', 'Chats', 'Communities', 'Arcade', 'Profile'];
+  static const List<Widget> _pages = [
+    HomeDashboard(),
+    ChatPage(),
+    CommunitiesPage(),
+    ArcadePage(),
+    ProfilePage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final Widget page = _selectedIndex == 0
-        ? const HomeDashboard()
-        : EmptyFeatureScreen(
-            title: _titles[_selectedIndex],
-            description:
-                'Modul ini sedang disiapkan dan akan dihubungkan ke API NEXUS CHAT.',
-          );
-
     return Scaffold(
       backgroundColor: NexusColors.canvas,
       body: SafeArea(
@@ -34,12 +36,9 @@ class _NexusShellState extends State<NexusShell> {
           children: [
             const BrutalNotch(),
             Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: KeyedSubtree(
-                  key: ValueKey(_selectedIndex),
-                  child: page,
-                ),
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: _pages,
               ),
             ),
             BrutalTabBar(
