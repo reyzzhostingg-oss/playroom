@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/nexus_theme.dart';
 import '../features/streak/streak_page.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({super.key});
@@ -15,7 +16,7 @@ class HomeDashboard extends StatelessWidget {
           Row(children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(15),
-              child: Image.asset('assets/images/nexus_chat_icon.svg',
+              child: SvgPicture.asset('assets/images/nexus_chat_icon.svg',
                 width: 64, height: 64, fit: BoxFit.cover),
             ),
             const SizedBox(width: 13),
