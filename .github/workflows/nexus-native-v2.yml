@@ -70,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nexus-chat-android-arm64-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: native-v2/mobile_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
       - name: Package clean source only
