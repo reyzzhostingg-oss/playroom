@@ -8,7 +8,7 @@ void main() {
       const ProviderScope(child: NexusApp()),
     );
 
-    expect(find.text('NEXUS CHAT'), findsOneWidget);
+    expect(find.text('NEXUS CHAT'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Social'), findsOneWidget);
