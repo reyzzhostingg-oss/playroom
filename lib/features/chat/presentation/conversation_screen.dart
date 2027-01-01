@@ -28,7 +28,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     try {
       await _repository.sendMessage(widget.conversationId, _controller.text);
       _controller.clear();
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Pesan belum terkirim. Coba lagi.')));
     } finally {
