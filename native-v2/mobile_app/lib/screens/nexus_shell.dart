@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/nexus_theme.dart';
 import '../widgets/brutal_notch.dart';
 import '../widgets/brutal_tab_bar.dart';
-import '../features/streak/streak_page.dart';
 import 'arcade_page.dart';
 import 'chat_page.dart';
 import 'communities_page.dart';
