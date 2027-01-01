@@ -2,12 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/nexus_theme.dart';
 
 class BrutalTabBar extends StatelessWidget {
-  const BrutalTabBar({
-    required this.selectedIndex,
-    required this.onChanged,
-    super.key,
-  });
-
+  const BrutalTabBar({required this.selectedIndex, required this.onChanged, super.key});
   final int selectedIndex;
   final ValueChanged<int> onChanged;
 
@@ -20,81 +15,46 @@ class BrutalTabBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-        decoration: BoxDecoration(
-          color: NexusColors.white,
-          border: Border.all(color: NexusColors.black, width: 3),
-          borderRadius: BorderRadius.circular(19),
-          boxShadow: const [
-            BoxShadow(
-              color: NexusColors.black,
-              offset: Offset(0, 5),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(_tabs.length, (index) {
-            final tab = _tabs[index];
-            final active = index == selectedIndex;
-            final accent = index.isEven ? NexusColors.purple : NexusColors.yellow;
-            return Expanded(
-              child: Semantics(
-                button: true,
-                selected: active,
-                label: tab.label,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(13),
-                  onTap: () => onChanged(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 170),
-                    curve: Curves.easeOutBack,
-                    margin: EdgeInsets.only(top: active ? 0 : 4),
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: active ? accent : Colors.transparent,
-                      border: active
-                          ? Border.all(color: NexusColors.black, width: 2)
-                          : null,
-                      borderRadius: BorderRadius.circular(13),
-                      boxShadow: active
-                          ? const [
-                              BoxShadow(
-                                color: NexusColors.black,
-                                offset: Offset(2, 2),
-                                blurRadius: 0,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(tab.icon, size: 21, color: NexusColors.black),
-                        const SizedBox(height: 3),
-                        Text(
-                          tab.label,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            color: NexusColors.black,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(14, 5, 14, 11),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF20202B),
+        border: Border.all(color: const Color(0xFF565365), width: 1.5),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Color(0xFF050508), offset: Offset(0, 6), blurRadius: 0)],
       ),
-    );
-  }
+      child: Row(children: List.generate(_tabs.length, (index) {
+        final tab = _tabs[index];
+        final active = index == selectedIndex;
+        const accents = [NexusColors.lime, NexusColors.purple, NexusColors.blue, NexusColors.yellow, NexusColors.pink];
+        final accent = accents[index];
+        return Expanded(child: Semantics(
+          button: true, selected: active, label: tab.label,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => onChanged(index),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 190),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(vertical: active ? 9 : 8, horizontal: 2),
+              decoration: BoxDecoration(
+                color: active ? accent : Colors.transparent,
+                border: active ? Border.all(color: NexusColors.black, width: 2) : null,
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: active ? const [BoxShadow(color: NexusColors.black, offset: Offset(2, 3), blurRadius: 0)] : null,
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(tab.icon, size: 21, color: active ? NexusColors.black : const Color(0xFFB7B5C4)),
+                const SizedBox(height: 3),
+                Text(tab.label, maxLines: 1, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: active ? NexusColors.black : const Color(0xFFB7B5C4))),
+              ]),
+            ),
+          ),
+        ));
+      })),
+    ),
+  );
 }
