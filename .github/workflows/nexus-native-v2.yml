@@ -75,14 +75,8 @@ jobs:
           retention-days: 14
       - name: Package clean source only
         run: |
-          cd ..
-          tar -czf nexus-chat-source.tar.gz \
-            --exclude='*/.dart_tool' \
-            --exclude='*/build' \
-            --exclude='*/.gradle' \
-            --exclude='*/node_modules' \
-            --exclude='*/.git' \
-            .
+          cd ../..
+          git archive --format=tar.gz --output=native-v2/nexus-chat-source.tar.gz HEAD native-v2
       - name: Upload clean source archive
         uses: actions/upload-artifact@v4
         with:
