@@ -1,37 +1,47 @@
 # NEXUS CHAT — Tempered Glass Edition
 
-Flutter Android app for NEXUS CHAT with a premium dark-glass interface.
+A modular Flutter Android social app with a premium dark glass visual system and Supabase backend.
 
-## Implemented in this branch
+## Current working flows
 
-- Dark glass UI foundation with reusable backdrop and glass-surface widgets.
-- Supabase initialization using a publishable client key.
-- Email/password sign-in, registration, password reset, and sign-out.
-- Google OAuth entry point with Android deep-link callback.
-- Username search, friend requests, accepting/declining requests, and direct chat entry.
-- Editable public profile: username, display name, and bio.
-- Text stories with 24-hour expiry and deletion of your own stories.
-- Multiplayer board-game room creation and join flow for UNO, Chess, Ludo, and Snakes & Ladders.
+- Email/password authentication, password reset, and Google OAuth entry point.
+- Direct text conversations with realtime message updates.
+- Username search, friend requests, and friendship list.
+- Editable user profile (username, display name, bio).
+- Text stories with 24-hour expiry.
+- UNO, Chess, Ludo, and Snakes & Ladders room/lobby creation and joining.
+- Public communities with member posts.
+- Conversation polls with voting and result counts.
+- Auto-reply enable/message settings.
+- Group and public-channel creation, joining, group friend invites, and conversation entry.
+- In-app notification inbox and mark-as-read behavior.
 
-## Build
+## Build and verify
 
-Run: flutter pub get, dart format lib test, flutter analyze, flutter test, flutter build apk --release.
+```bash
+flutter pub get
+dart format lib test
+flutter analyze
+flutter test
+flutter build apk --release
+```
 
-The GitHub Actions workflow on nexus-chat-tempered-glass performs these checks and uploads an APK artifact if the pipeline passes.
+GitHub Actions runs the same checks and uploads an artifact named `nexus-chat-release-apk` when the workflow succeeds.
 
-## Supabase configuration
+## Supabase and Google OAuth
 
-The app uses the existing Supabase project with the URL and publishable key configured in lib/main.dart. A mobile client may contain only a publishable/anon key; never place a service-role or secret key in the app.
+The app uses the existing Supabase project URL and publishable key configured in `lib/main.dart`. Only a publishable/anon key may be included in a mobile app; never add a service-role or secret key.
 
-For Google OAuth:
-1. Enable Google under Supabase Authentication → Providers and configure the Google OAuth client credentials.
-2. Add com.nexuschat.nexus_chat://login-callback to the Supabase Authentication → URL Configuration → Redirect URLs allowlist.
-3. In Google Cloud OAuth settings, use the Supabase callback URL shown in the provider configuration as the authorized redirect URI.
+To enable Google sign-in:
+1. Enable the Google provider in Supabase Authentication and configure OAuth client credentials.
+2. Add `com.nexuschat.nexus_chat://login-callback` to the Supabase redirect URL allowlist.
+3. Configure the authorized redirect URI shown by Supabase in the Google OAuth provider settings.
 
-Google OAuth cannot complete until the provider credentials and redirect allowlist have been configured in the Supabase dashboard.
+## Important unfinished scope
 
-## Scope that is still under development
+This is not yet a complete WhatsApp-equivalent release. The room/lobby feature does not contain playable game engines. Media upload, complete chat controls, WebRTC calling, FCM push delivery, streaks, comprehensive settings, admin moderation, and production security hardening are still under development. Review `docs/IMPLEMENTATION_STATUS.md`.
 
-The board-game rooms are connected, but the playable boards/game engines are not yet complete. Photo/video story upload, full media transfer, group/channel management, polls, push notifications, WebRTC calls, complete admin moderation, and automated integration tests remain unfinished.
+## Security
 
-Review docs/IMPLEMENTATION_STATUS.md before treating this branch as production-ready.
+- The client uses a publishable key only.
+- Database schema and policies have been inspected, but the existing RLS/SECURITY DEFINER warnings still need a complete security remediation before production use.
