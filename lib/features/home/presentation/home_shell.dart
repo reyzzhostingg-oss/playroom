@@ -8,6 +8,7 @@ import '../../chat/presentation/chat_list_screen.dart';
 import '../../communities/presentation/communities_screen.dart';
 import '../../polls/presentation/polls_screen.dart';
 import '../../auto_reply/presentation/auto_reply_screen.dart';
+import '../../ai/presentation/ai_assistant_screen.dart';
 import '../../friends/presentation/friends_screen.dart';
 import '../../groups/presentation/groups_channels_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
@@ -63,6 +64,8 @@ class _HomeShellState extends State<HomeShell> {
               const PollsScreen()),
             _moreItem(sheetContext, Icons.bolt_rounded, 'Auto Reply',
               const AutoReplyScreen()),
+            _moreItem(sheetContext, Icons.auto_awesome_rounded, 'Nexus AI',
+              const AiAssistantScreen()),
             _moreItem(sheetContext, Icons.groups_rounded, 'Groups & Channels',
               const GroupsChannelsScreen()),
             _moreItem(sheetContext, Icons.notifications_active_rounded, 'Notifications',
