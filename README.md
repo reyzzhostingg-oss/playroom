@@ -15,6 +15,7 @@ A modular Flutter Android social app with a premium dark glass visual system and
 - Auto-reply enable/message settings.
 - Group and public-channel creation, joining, group friend invites, and conversation entry.
 - In-app notification inbox and mark-as-read behavior.
+- Mutual-chat streak statistics and activity history.
 
 ## Build and verify
 
@@ -23,7 +24,7 @@ flutter pub get
 dart format lib test
 flutter analyze
 flutter test
-flutter build apk --release
+flutter build apk --release --target-platform android-arm64
 ```
 
 GitHub Actions runs the same checks and uploads an artifact named `nexus-chat-release-apk` when the workflow succeeds.
