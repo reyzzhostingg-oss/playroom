@@ -19,6 +19,7 @@ This is an implementation inventory, not a claim that every requested product fe
 - [x] Auto-reply settings backed by existing auto-reply trigger and throttling logic.
 - [x] Groups and channels: create group, create public channel, join channel, invite an existing friend as group owner, and open the conversation.
 - [x] Notification inbox for rows already written to nexus_notifications, with mark-read and opening linked conversations.
+- [x] Streak statistics and activity history read from the backend's mutual-chat streak trigger.
 - [x] A previous release build was produced for commit db95a52; dart format, flutter analyze, flutter test, flutter build apk --release, and artifact upload all passed for that commit.
 
 ## Partially implemented
@@ -37,7 +38,7 @@ This is an implementation inventory, not a claim that every requested product fe
 
 - [ ] Voice/video calls: WebRTC, signaling, TURN, device permissions and call UI.
 - [ ] FCM push service and per-category notification preferences.
-- [ ] Streak and achievement UI/history/protection.
+- [ ] Streak protection and achievement catalogue/progress UI.
 - [ ] Full settings for privacy, account security, language, appearance and media.
 - [ ] Admin Control Center, moderation reports, audit logs and complete server-enforced RBAC.
 - [ ] Media upload/download pipeline and Storage access policies.
@@ -47,5 +48,5 @@ This is an implementation inventory, not a claim that every requested product fe
 ## Verification status
 
 - The last verified Android release build was commit db95a52. It passed formatting, analysis, widget tests, release APK build and artifact upload.
-- Newer commits adding groups/channels and notifications require a fresh CI run before their APK is considered verified.
+- Commits adding groups/channels, notifications and streak statistics require a fresh ARM64 CI run before their APK is considered verified.
 - The local execution container does not have Flutter or Dart installed; hosted GitHub Actions is the verification environment.
