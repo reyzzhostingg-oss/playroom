@@ -13,6 +13,7 @@ import '../../groups/presentation/groups_channels_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../stories/presentation/stories_screen.dart';
+import '../../streaks/presentation/streaks_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -66,6 +67,8 @@ class _HomeShellState extends State<HomeShell> {
               const GroupsChannelsScreen()),
             _moreItem(sheetContext, Icons.notifications_active_rounded, 'Notifications',
               const NotificationsScreen()),
+            _moreItem(sheetContext, Icons.local_fire_department_rounded, 'Streaks',
+              const StreaksScreen()),
           ],
         ),
       ),
