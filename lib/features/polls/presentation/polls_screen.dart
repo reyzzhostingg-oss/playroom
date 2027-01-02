@@ -122,16 +122,19 @@ class _PollsScreenState extends State<PollsScreen> {
                 decoration: const InputDecoration(labelText: 'Pertanyaan'),
               ),
               const SizedBox(height: 10),
-              ...List.generate(4, (index) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TextField(
-                  controller: optionControllers[index],
-                  maxLength: 80,
-                  decoration: InputDecoration(
-                    labelText: 'Pilihan ' + (index + 1).toString(),
+              ...List.generate(4, (index) {
+                final optionNumber = index + 1;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TextField(
+                    controller: optionControllers[index],
+                    maxLength: 80,
+                    decoration: InputDecoration(
+                      labelText: 'Pilihan $optionNumber',
+                    ),
                   ),
-                ),
-              )),
+                );
+              }),
             ],
           ),
         ),
