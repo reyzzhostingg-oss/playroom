@@ -36,7 +36,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
     final ids = List<Map<String, dynamic>>.from(links).map((row) =>
       row['sender_id'] == _uid ? row['receiver_id'] as String : row['sender_id'] as String
     ).toSet().toList();
-    if (ids.isEmpty) return [];
+    if (ids.isEmpty) {
+      return [];
+    }
     final rows = await _client.from('nexus_profiles')
       .select('id,username,display_name,avatar_url,bio')
       .inFilter('id', ids)
@@ -51,7 +53,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
       .eq('status', 'pending')
       .order('created_at', ascending: false);
     final requests = List<Map<String, dynamic>>.from(rows);
-    if (requests.isEmpty) return [];
+    if (requests.isEmpty) {
+      return [];
+    }
     final ids = requests.map((row) => row['sender_id'] as String).toList();
     final profiles = await _client.from('nexus_profiles')
       .select('id,username,display_name,avatar_url,bio')
@@ -72,7 +76,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
       .order('username')
       .limit(25);
     final profiles = List<Map<String, dynamic>>.from(found);
-    if (profiles.isEmpty) return [];
+    if (profiles.isEmpty) {
+      return [];
+    }
     final rows = await _client.from('nexus_friend_requests')
       .select('id,sender_id,receiver_id,status')
       .or('sender_id.eq.$_uid,receiver_id.eq.$_uid')
@@ -104,9 +110,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
     try {
       await _results;
     } catch (_) {
-      if (mounted) _message('Pencarian gagal. Periksa koneksi lalu coba lagi.');
+      if (mounted) {
+        _message('Pencarian gagal. Periksa koneksi lalu coba lagi.');
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -164,7 +174,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
         'nexus_create_direct_conversation',
         params: {'other_user': id},
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ConversationScreen(
           conversationId: result.toString(),
@@ -177,7 +189,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
   }
 
   void _message(String text) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   Widget _avatar(Map<String, dynamic> profile) {
