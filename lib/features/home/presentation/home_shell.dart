@@ -5,6 +5,9 @@ import '../../../theme/nexus_theme.dart';
 import '../../../widgets/nexus_glass.dart';
 import '../../arcade/presentation/arcade_screen.dart';
 import '../../chat/presentation/chat_list_screen.dart';
+import '../../communities/presentation/communities_screen.dart';
+import '../../polls/presentation/polls_screen.dart';
+import '../../auto_reply/presentation/auto_reply_screen.dart';
 import '../../friends/presentation/friends_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../stories/presentation/stories_screen.dart';
@@ -35,6 +38,45 @@ class _HomeShellState extends State<HomeShell> {
     StoriesScreen(),
     ProfileScreen(),
   ];
+
+  void _showMoreMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => GlassSurface(
+        radius: 26,
+        tint: const Color(0xF0182034),
+        padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('NEXUS MORE',
+              style: TextStyle(color: NexusColors.cyan, letterSpacing: 2,
+                fontSize: 10, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            _moreItem(sheetContext, Icons.hub_rounded, 'Communities',
+              const CommunitiesScreen()),
+            _moreItem(sheetContext, Icons.poll_rounded, 'Polls',
+              const PollsScreen()),
+            _moreItem(sheetContext, Icons.bolt_rounded, 'Auto Reply',
+              const AutoReplyScreen()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _moreItem(BuildContext sheetContext, IconData icon, String title, Widget page) {
+    return ListTile(
+      leading: Icon(icon, color: NexusColors.cyan),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      trailing: const Icon(Icons.chevron_right_rounded, color: NexusColors.muted),
+      onTap: () {
+        Navigator.pop(sheetContext);
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+      },
+    );
+  }
 
   Future<void> _signOut() async {
     if (_signingOut) return;
@@ -103,6 +145,11 @@ class _HomeShellState extends State<HomeShell> {
                           )),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Lainnya',
+                      onPressed: _showMoreMenu,
+                      icon: const Icon(Icons.grid_view_rounded, color: NexusColors.cyan),
                     ),
                     IconButton(
                       tooltip: 'Keluar',
