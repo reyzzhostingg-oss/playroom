@@ -6,6 +6,10 @@ on:
     branches:
       - nexus-chat-tempered-glass
 
+concurrency:
+  group: nexus-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
