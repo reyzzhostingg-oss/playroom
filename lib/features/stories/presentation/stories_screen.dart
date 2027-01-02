@@ -23,7 +23,9 @@ class _StoriesScreenState extends State<StoriesScreen> {
       .order('created_at', ascending: false)
       .limit(100);
     final stories = List<Map<String, dynamic>>.from(rows);
-    if (stories.isEmpty) return [];
+    if (stories.isEmpty) {
+      return [];
+    }
     final ids = stories.map((row) => row['user_id'] as String).toSet().toList();
     final profiles = await _client.from('nexus_profiles')
       .select('id,username,display_name,avatar_url')
@@ -65,7 +67,9 @@ class _StoriesScreenState extends State<StoriesScreen> {
       ),
     );
     controller.dispose();
-    if (text == null || text.isEmpty || !mounted) return;
+    if (text == null || text.isEmpty || !mounted) {
+      return;
+    }
     setState(() => _posting = true);
     try {
       final expiry = DateTime.now().toUtc().add(const Duration(hours: 24));
@@ -80,7 +84,9 @@ class _StoriesScreenState extends State<StoriesScreen> {
     } catch (_) {
       _message('Story belum dapat dibagikan. Coba lagi.');
     } finally {
-      if (mounted) setState(() => _posting = false);
+      if (mounted) {
+        setState(() => _posting = false);
+      }
     }
   }
 
@@ -96,7 +102,9 @@ class _StoriesScreenState extends State<StoriesScreen> {
   }
 
   void _message(String value) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    }
   }
 
   @override
