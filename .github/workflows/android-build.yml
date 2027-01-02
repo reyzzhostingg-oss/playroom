@@ -22,8 +22,39 @@ jobs:
         run: |
           flutter create --project-name nexus_chat --platforms=android --org com.nexuschat android_scaffold
           cp -R android_scaffold/android ./android
+      - name: Configure Android internet and OAuth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          internet = '    <uses-permission android:name="android.permission.INTERNET" />\n'
+          if "android.permission.INTERNET" not in text:
+              text = text.replace("<application", internet + "\n    <application", 1)
+          scheme = "com.nexuschat.nexus_chat"
+          if scheme not in text:
+              marker = 'android:name=".MainActivity"'
+              start = text.find(marker)
+              if start < 0:
+                  raise SystemExit("MainActivity entry was not found in AndroidManifest.xml")
+              end = text.find("</activity>", start)
+              if end < 0:
+                  raise SystemExit("MainActivity closing tag was not found")
+              deep_link = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.nexuschat.nexus_chat" android:host="login-callback" />
+                      </intent-filter>
+              """
+              text = text[:end] + deep_link + "\n                " + text[end:]
+          manifest.write_text(text)
+          PY
       - name: Install dependencies
         run: flutter pub get
+      - name: Format Dart sources
+        run: dart format lib test
       - name: Analyze
         run: flutter analyze
       - name: Test
