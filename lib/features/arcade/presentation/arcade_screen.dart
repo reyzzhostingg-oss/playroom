@@ -207,7 +207,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                   Text(game.subtitle, style: const TextStyle(
                     color: NexusColors.muted, fontSize: 10, height: 1.3)),
                   const SizedBox(height: 5),
-                  Text(game.maxPlayers.toString() + ' PEMAIN MAKS.',
+                  Text('${game.maxPlayers} PEMAIN MAKS.',
                     style: TextStyle(color: game.accent, fontSize: 9,
                       letterSpacing: 1, fontWeight: FontWeight.w900)),
                 ],
@@ -405,11 +405,11 @@ class _ArcadeRoomScreenState extends State<ArcadeRoomScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(
                       backgroundColor: NexusColors.violet.withValues(alpha: .25),
-                      child: Text((index + 1).toString(),
+                      child: Text('${index + 1}',
                         style: const TextStyle(fontWeight: FontWeight.w900)),
                     ),
                     title: Text(names[id] as String? ?? 'Nexus Player'),
-                    subtitle: Text('Seat ' + player['seat'].toString(),
+                    subtitle: Text('Seat ${player['seat']}',
                       style: const TextStyle(color: NexusColors.muted, fontSize: 11)),
                     trailing: id == _client.auth.currentUser?.id
                       ? const Text('KAMU', style: TextStyle(
