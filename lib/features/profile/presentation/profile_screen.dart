@@ -14,7 +14,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _username = TextEditingController();
   final _displayName = TextEditingController();
   final _bio = TextEditingController();
-  late final Future<Map<String, dynamic>?> _profileFuture;
+  late Future<Map<String, dynamic>?> _profileFuture;
   bool _saving = false;
 
   @override
@@ -39,6 +39,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _bio.text = row['bio'] as String? ?? '';
     }
     return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  void _reloadProfile() {
+    setState(() => _profileFuture = _loadProfile());
   }
 
   Future<void> _save() async {
@@ -154,7 +158,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 10),
                   const Text('Data profil belum dapat dimuat.'),
                   TextButton(
-                    onPressed: () => setState(() {}),
+                    onPressed: _reloadProfile,
                     child: const Text('Muat ulang'),
                   ),
                 ]),
