@@ -1,45 +1,51 @@
 # NEXUS CHAT — Implementation status
 
-This file separates implemented flows from planned features. It is not a release-completion claim.
+This is an implementation inventory, not a claim that every requested product feature is complete.
 
 ## Implemented in the branch
 
-- [x] Flutter modular project foundation and Android CI workflow.
-- [x] Dark Tempered Glass design system: gradient backdrop, reusable translucent surfaces, navigation, input/button styling.
-- [x] Supabase initialization using the project URL and a publishable client key.
-- [x] Email/password registration and sign-in, reset-password request, auth-state gate, and sign-out.
-- [x] Google OAuth entry point and Android callback intent filter. Provider credentials and redirect allowlist still require dashboard setup.
-- [x] Basic private conversation list and text message send/read using the existing Supabase tables; messages are in the Realtime publication.
-- [x] Username search and friend request sending, incoming request accept/reject, and direct-conversation opening after friendship.
-- [x] Profile create/update for username, display name, and bio.
-- [x] Text-only stories, expiry after 24 hours, story list, and deleting one's own story.
-- [x] Public game room creation/join flow and lobby/player list for UNO, Chess, Ludo, and Snakes & Ladders.
+- [x] Modular Flutter application and automated Android CI workflow.
+- [x] Premium dark Tempered Glass theme, gradient/glow backdrop, reusable glass surfaces, styled inputs, cards, and navigation.
+- [x] Supabase app initialization with a publishable client key only.
+- [x] Email/password registration and sign-in, password-reset request, auth state handling, and sign-out.
+- [x] Google OAuth launch and Android callback route. Google provider credentials and redirect allowlist still require Supabase dashboard setup.
+- [x] Basic private/group conversation list and realtime text-message send/read.
+- [x] Username search, friend requests, accept/reject, friend list, and opening direct conversations.
+- [x] Editable username, display name, and bio.
+- [x] Text stories, list, 24-hour expiry timestamp, and deleting own story.
+- [x] Game-room creation/join/lobby for UNO, Chess, Ludo, and Snakes & Ladders.
+- [x] Public community discovery, create/join/leave, member text posts.
+- [x] Conversation polls: create choices, vote/update vote, and calculate results.
+- [x] Auto-reply settings backed by existing auto-reply trigger and throttling logic.
+- [x] Groups and channels: create group, create public channel, join channel, invite an existing friend as group owner, and open the conversation.
+- [x] Notification inbox for rows already written to nexus_notifications, with mark-read and opening linked conversations.
+- [x] A previous release build was produced for commit db95a52; dart format, flutter analyze, flutter test, flutter build apk --release, and artifact upload all passed for that commit.
 
 ## Partially implemented
 
-- [ ] Chat: current UI supports text send/read only. Reactions, reply, forward, edit, delete, pin, read receipts, typing, presence, archive, mute, block/report, and media transfers are not implemented.
-- [ ] Friends: basic request/list flow works against current tables. RLS currently permits broader participant updates than the app's receiver-only UI intends; this needs a server-side policy correction before production release.
-- [ ] Stories: text stories only. Photo/video picking, Storage upload, privacy controls, views, and reactions are not implemented.
-- [ ] Arcade: room creation/join/lobby is implemented; playable board/game engines, matchmaking, bots, scoreboards, and turn sync are not complete.
-- [ ] Google login: client button/callback exists, but Google provider credentials and redirect URL must be configured in Supabase Auth.
-- [ ] Profile: text profile editing only. Avatar, cover image, privacy and account controls are not implemented.
+- [ ] Chat: only basic text send/read. Reactions, reply, forward, edit, pin, read receipts, typing, presence, archive, mute, block/report, media transfer and complete chat search are not implemented.
+- [ ] Friends: basic list/request flow exists. Server-side RLS update policy is broader than the receiver-only UI, so it must be hardened before production.
+- [ ] Stories: text-only. Photo/video picking, Storage upload, privacy, views and reactions are not implemented.
+- [ ] Arcade: room/lobby only. Playable game engines, bots, matchmaking, turns, scores and synced game state are not complete.
+- [ ] Groups/channels: create, join, invite and conversation entry are present; full role/permission management, channel moderation, channel announcement tools, and invite-link controls are not.
+- [ ] Notifications: in-app inbox only. FCM registration, device tokens, push delivery and notification preferences are not configured.
+- [ ] Google login: client OAuth entry exists; provider credentials and Supabase redirect URL must be configured in the dashboard.
+- [ ] Profile: text fields only; avatar, cover image, privacy settings and profile status are not complete.
+- [ ] Auto-reply: enable/message settings use the existing backend trigger; scheduling, custom rules and quiet hours are not implemented.
 
 ## Not implemented
 
-- [ ] Group/channel create, management, roles, posting and moderation UI.
-- [ ] Poll creation, voting interface, and live results.
-- [ ] Auto-reply editor, scheduling and rule management UI.
-- [ ] Voice/video calling: WebRTC client, signaling UI, device permissions, TURN and call notifications.
-- [ ] FCM registration and push notifications/preferences.
-- [ ] Streak and achievement screens.
-- [ ] Full settings, account security, privacy and language controls.
-- [ ] Admin control center, complete server-enforced RBAC, reports and audit workflows.
-- [ ] Complete backend security review and correction of existing SECURITY DEFINER/RLS findings.
-- [ ] Storage policies for file uploads and media delivery.
-- [ ] Integration/end-to-end tests and verified release APK.
+- [ ] Voice/video calls: WebRTC, signaling, TURN, device permissions and call UI.
+- [ ] FCM push service and per-category notification preferences.
+- [ ] Streak and achievement UI/history/protection.
+- [ ] Full settings for privacy, account security, language, appearance and media.
+- [ ] Admin Control Center, moderation reports, audit logs and complete server-enforced RBAC.
+- [ ] Media upload/download pipeline and Storage access policies.
+- [ ] Complete database security review and correction of existing SECURITY DEFINER/RLS findings.
+- [ ] Integration/end-to-end tests and real multi-user scenario tests.
 
-## Verification
+## Verification status
 
-- GitHub Actions is configured to run dart format, flutter analyze, flutter test, and flutter build apk --release on branch pushes.
-- A branch commit has triggered the Android build workflow. Do not treat the app as release-ready until the latest workflow is green and the APK artifact is present.
-- The local execution container does not have Flutter or Dart installed, so verification must come from the hosted build runner.
+- The last verified Android release build was commit db95a52. It passed formatting, analysis, widget tests, release APK build and artifact upload.
+- Newer commits adding groups/channels and notifications require a fresh CI run before their APK is considered verified.
+- The local execution container does not have Flutter or Dart installed; hosted GitHub Actions is the verification environment.
