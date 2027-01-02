@@ -37,29 +37,39 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       });
       final payload = Map<String, dynamic>.from(result as Map);
       final room = Map<String, dynamic>.from(payload['room'] as Map);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await _openRoom(room['id'] as String);
     } catch (_) {
       _message('Ruang belum dapat dibuat. Coba lagi.');
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) {
+        setState(() => _creating = false);
+      }
     }
   }
 
   Future<void> _joinRoom(String code) async {
-    if (code.trim().isEmpty) return;
+    if (code.trim().isEmpty) {
+      return;
+    }
     setState(() => _creating = true);
     try {
       final result = await _client.rpc('nexus_join_game_room', params: {
         'p_join_code': code.trim().toUpperCase(),
       });
       final payload = Map<String, dynamic>.from(result as Map);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await _openRoom(payload['room_id'] as String);
     } catch (_) {
       _message('Kode ruang tidak ditemukan, sudah penuh, atau sudah ditutup.');
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) {
+        setState(() => _creating = false);
+      }
     }
   }
 
@@ -88,18 +98,24 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
       ),
     );
     controller.dispose();
-    if (code != null && mounted) await _joinRoom(code);
+    if (code != null && mounted) {
+      await _joinRoom(code);
+    }
   }
 
   Future<void> _openRoom(String id) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ArcadeRoomScreen(roomId: id),
     ));
-    if (mounted) _refresh();
+    if (mounted) {
+      _refresh();
+    }
   }
 
   void _message(String text) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   @override
@@ -198,7 +214,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
               )),
               const SizedBox(width: 8),
               IconButton.filled(
-                tooltip: 'Buat ruang ' + game.title,
+                tooltip: 'Buat ruang ${game.title}',
                 onPressed: _creating ? null : () => _createRoom(game),
                 style: IconButton.styleFrom(backgroundColor: NexusColors.violet),
                 icon: _creating
@@ -255,7 +271,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text('Menunggu pemain • Maks. ' + room['max_players'].toString(),
+                        Text('Menunggu pemain • Maks. ${room['max_players']}',
                           style: const TextStyle(color: NexusColors.muted, fontSize: 10)),
                       ],
                     )),
@@ -377,7 +393,7 @@ class _ArcadeRoomScreenState extends State<ArcadeRoomScreen> {
                 const Expanded(child: Text('PEMAIN DI RUANG',
                   style: TextStyle(color: NexusColors.cyan, letterSpacing: 2,
                     fontSize: 10, fontWeight: FontWeight.w900))),
-                Text(players.length.toString() + '/' + room['max_players'].toString(),
+                Text('${players.length}/${room['max_players']}',
                   style: const TextStyle(fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 10),
