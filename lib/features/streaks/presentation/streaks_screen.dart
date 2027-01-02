@@ -77,7 +77,8 @@ class _StreaksScreenState extends State<StreaksScreen> {
     if (value == null) return 'Belum ada aktivitas';
     final day = value.day.toString().padLeft(2, '0');
     final month = value.month.toString().padLeft(2, '0');
-    return day + '/' + month + '/' + value.year.toString();
+    final year = value.year;
+    return '$day/$month/$year';
   }
 
   Widget _card(_StreakData item) {
@@ -148,7 +149,8 @@ class _StreaksScreenState extends State<StreaksScreen> {
               const Icon(Icons.calendar_month_rounded,
                 size: 14, color: NexusColors.muted),
               const SizedBox(width: 6),
-              Text('Aktivitas terakhir: ' + _date(item.lastActivity),
+              final activityDate = _date(item.lastActivity);
+              Text('Aktivitas terakhir: $activityDate',
                 style: const TextStyle(color: NexusColors.muted, fontSize: 10)),
             ]),
             if (latest.isNotEmpty) ...[
@@ -171,7 +173,7 @@ class _StreaksScreenState extends State<StreaksScreen> {
                       border: Border.all(
                         color: NexusColors.violet.withValues(alpha: .22)),
                     ),
-                    child: Text(day + '/' + month, style: const TextStyle(
+                    child: Text('$day/$month', style: const TextStyle(
                       color: NexusColors.text, fontSize: 9,
                       fontWeight: FontWeight.w800)),
                   );
