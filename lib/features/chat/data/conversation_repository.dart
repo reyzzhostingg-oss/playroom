@@ -6,7 +6,9 @@ class ConversationRepository {
 
   Future<List<Map<String, dynamic>>> myConversations() async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw StateError('Sesi login tidak ditemukan.');
+    if (userId == null) {
+      throw StateError('Sesi login tidak ditemukan.');
+    }
     final rows = await _client
         .from('nexus_members')
         .select('conversation_id, role, nexus_conversations!inner(id, kind, title, description, created_at)')
@@ -25,9 +27,13 @@ class ConversationRepository {
 
   Future<void> sendMessage(String conversationId, String body) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw const AuthException('Sesi login tidak ditemukan.');
+    if (userId == null) {
+      throw const AuthException('Sesi login tidak ditemukan.');
+    }
     final text = body.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      return;
+    }
     await _client.from('nexus_messages').insert({
       'conversation_id': conversationId,
       'sender_id': userId,
