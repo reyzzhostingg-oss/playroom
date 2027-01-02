@@ -35,7 +35,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (_sending || text.isEmpty) return;
+    if (_sending || text.isEmpty) {
+      return;
+    }
     setState(() => _sending = true);
     try {
       await _repository.sendMessage(widget.conversationId, text);
@@ -49,14 +51,20 @@ class _ConversationScreenState extends State<ConversationScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) {
+        setState(() => _sending = false);
+      }
     }
   }
 
   String _timeLabel(dynamic raw) {
-    if (raw is! String) return '';
+    if (raw is! String) {
+      return '';
+    }
     final parsed = DateTime.tryParse(raw);
-    if (parsed == null) return '';
+    if (parsed == null) {
+      return '';
+    }
     final local = parsed.toLocal();
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
