@@ -1,81 +1,161 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../theme/nexus_theme.dart';
+import '../../../widgets/nexus_glass.dart';
+import '../../arcade/presentation/arcade_screen.dart';
 import '../../chat/presentation/chat_list_screen.dart';
+import '../../friends/presentation/friends_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
+import '../../stories/presentation/stories_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  static const _sections = [
-    _SectionData('Chats', Icons.chat_bubble_rounded, 'Percakapan terbaru akan tampil di sini.'),
-    _SectionData('Friends', Icons.people_alt_rounded, 'Temukan teman menggunakan username.'),
-    _SectionData('Arcade', Icons.sports_esports_rounded, 'UNO • Chess • Ludo • Snakes & Ladders'),
-    _SectionData('Stories', Icons.auto_awesome_rounded, 'Cerita dari teman akan tampil di sini.'),
-    _SectionData('Profile', Icons.person_rounded, 'Kelola profil dan pengaturan akun.'),
+  bool _signingOut = false;
+
+  static const _destinations = [
+    _Destination('Chats', Icons.chat_bubble_rounded),
+    _Destination('Friends', Icons.people_alt_rounded),
+    _Destination('Arcade', Icons.sports_esports_rounded),
+    _Destination('Stories', Icons.auto_awesome_rounded),
+    _Destination('Profile', Icons.person_rounded),
   ];
 
-  Future<void> _signOut() async => Supabase.instance.client.auth.signOut();
+  static const _pages = [
+    ChatListScreen(),
+    FriendsScreen(),
+    ArcadeScreen(),
+    StoriesScreen(),
+    ProfileScreen(),
+  ];
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat keluar. Coba lagi.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final section = _sections[_index];
-    return Scaffold(body: Stack(children: [
-      const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF111A32), NexusColors.background, Color(0xFF111C2A)])))),
-      SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          child: Row(children: [
-            const Icon(Icons.hub_rounded, color: NexusColors.cyan, size: 28),
-            const SizedBox(width: 10),
-            const Expanded(child: Text('NEXUS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 20))),
-            IconButton(tooltip: 'Keluar', onPressed: _signOut, icon: const Icon(Icons.logout_rounded)),
-          ])),
-        Expanded(child: Padding(padding: const EdgeInsets.all(18),
-          child: _index == 0 ? const ChatListScreen() : ClipRRect(borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(width: double.infinity, padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .065),
-                  border: Border.all(color: NexusColors.border), borderRadius: BorderRadius.circular(28)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(section.title.toUpperCase(), style: const TextStyle(color: NexusColors.cyan, letterSpacing: 2, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 18),
-                  Icon(section.icon, size: 42, color: NexusColors.violet),
-                  const SizedBox(height: 14),
-                  Text(section.description, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 14),
-                  const Text('Fondasi aplikasi sedang disiapkan. Fitur realtime akan diaktifkan setelah skema backend dan layanan terkait dikonfigurasi.',
-                    style: TextStyle(color: NexusColors.muted, height: 1.5)),
-                ]),
-              ))))),
-        Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-          child: ClipRRect(borderRadius: BorderRadius.circular(24),
-            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: NavigationBar(selectedIndex: _index,
-                onDestinationSelected: (value) => setState(() => _index = value),
-                backgroundColor: Colors.white.withValues(alpha: .07),
-                indicatorColor: NexusColors.violet.withValues(alpha: .25),
-                destinations: const [
-                  NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chats'),
-                  NavigationDestination(icon: Icon(Icons.people_outline), label: 'Friends'),
-                  NavigationDestination(icon: Icon(Icons.sports_esports_outlined), label: 'Arcade'),
-                  NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Stories'),
-                  NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
-                ]))))),
-      ])),
-    ]));
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: NexusBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(19, 13, 14, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [NexusColors.violet, NexusColors.blue, NexusColors.cyan],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: NexusColors.violet.withValues(alpha: .24),
+                            blurRadius: 20,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.hub_rounded, color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(width: 11),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('NEXUS', style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2.4,
+                          )),
+                          SizedBox(height: 2),
+                          Text('YOUR SOCIAL UNIVERSE', style: TextStyle(
+                            color: NexusColors.muted,
+                            fontSize: 8,
+                            letterSpacing: 1.7,
+                            fontWeight: FontWeight.w800,
+                          )),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Keluar',
+                      onPressed: _signingOut ? null : _signOut,
+                      icon: _signingOut
+                        ? const SizedBox(width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.logout_rounded, color: NexusColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _index,
+                  children: _pages,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 0, 13, 12),
+                child: GlassSurface(
+                  radius: 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  tint: const Color(0xB8111728),
+                  blur: 24,
+                  child: NavigationBar(
+                    height: 66,
+                    selectedIndex: _index,
+                    onDestinationSelected: (value) => setState(() => _index = value),
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    indicatorColor: NexusColors.violet.withValues(alpha: .28),
+                    labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+                    destinations: _destinations.map((destination) {
+                      return NavigationDestination(
+                        icon: Icon(destination.icon, size: 21),
+                        selectedIcon: Icon(destination.icon, size: 22, color: NexusColors.cyan),
+                        label: destination.label,
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
-class _SectionData {
-  const _SectionData(this.title, this.icon, this.description);
-  final String title;
+class _Destination {
+  const _Destination(this.label, this.icon);
+  final String label;
   final IconData icon;
-  final String description;
 }
