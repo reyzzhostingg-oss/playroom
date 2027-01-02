@@ -83,6 +83,7 @@ class _StreaksScreenState extends State<StreaksScreen> {
 
   Widget _card(_StreakData item) {
     final latest = item.history.take(7).toList();
+    final activityDate = _date(item.lastActivity);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassSurface(
@@ -149,7 +150,6 @@ class _StreaksScreenState extends State<StreaksScreen> {
               const Icon(Icons.calendar_month_rounded,
                 size: 14, color: NexusColors.muted),
               const SizedBox(width: 6),
-              final activityDate = _date(item.lastActivity);
               Text('Aktivitas terakhir: $activityDate',
                 style: const TextStyle(color: NexusColors.muted, fontSize: 10)),
             ]),
