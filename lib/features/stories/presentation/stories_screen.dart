@@ -175,7 +175,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
       }
 
       final timestamp = DateTime.now().microsecondsSinceEpoch;
-      uploadedPath = _uid + '/' + timestamp.toString() + '.' + extension;
+      uploadedPath = '$_uid/$timestamp.$extension';
       await _client.storage.from('stories').uploadBinary(
         uploadedPath,
         bytes,
@@ -201,9 +201,9 @@ class _StoriesScreenState extends State<StoriesScreen> {
       _message('Story foto/video berhasil dibagikan selama 24 jam.');
       _refresh();
     } on StorageException catch (error) {
-      _message('Unggahan gagal. Periksa ukuran file dan izin Storage. ' + error.message);
+      _message('Unggahan gagal. Periksa ukuran file dan izin Storage. ${error.message}');
     } on PostgrestException catch (error) {
-      _message('Story belum tersimpan. ' + error.message);
+      _message('Story belum tersimpan. ${error.message}');
     } catch (_) {
       _message('Story belum dapat diunggah. Periksa koneksi lalu coba lagi.');
     } finally {
