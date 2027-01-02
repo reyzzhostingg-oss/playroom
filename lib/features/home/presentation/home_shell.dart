@@ -9,6 +9,8 @@ import '../../communities/presentation/communities_screen.dart';
 import '../../polls/presentation/polls_screen.dart';
 import '../../auto_reply/presentation/auto_reply_screen.dart';
 import '../../friends/presentation/friends_screen.dart';
+import '../../groups/presentation/groups_channels_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../stories/presentation/stories_screen.dart';
 
@@ -60,6 +62,10 @@ class _HomeShellState extends State<HomeShell> {
               const PollsScreen()),
             _moreItem(sheetContext, Icons.bolt_rounded, 'Auto Reply',
               const AutoReplyScreen()),
+            _moreItem(sheetContext, Icons.groups_rounded, 'Groups & Channels',
+              const GroupsChannelsScreen()),
+            _moreItem(sheetContext, Icons.notifications_active_rounded, 'Notifications',
+              const NotificationsScreen()),
           ],
         ),
       ),
